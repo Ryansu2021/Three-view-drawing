@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動式三視圖學習工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.155.0/examples/jsm/"
+        }
+    }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', '微軟正黑體', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .view-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 40px);
+            grid-template-rows: repeat(3, 40px);
+            border: 2px solid #9ca3af;
+            width: 124px;
+            height: 124px;
+            background-color: #e5e7eb; /* gray-200 */
+        }
+        .grid-cell {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #d1d5db; /* gray-300 */
+            box-sizing: border-box;
+        }
+        /* .filled class is no longer used, color is set dynamically */
+        
+        .builder-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .builder-cell {
+            aspect-ratio: 1 / 1;
+            background-color: #e5e7eb;
+            border: 2px dashed #9ca3af;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4b5563; /* gray-600 */
+            position: relative;
+            border-radius: 0.5rem;
+            overflow: hidden; /* To contain the height indicator */
+        }
+        .builder-cell:hover { 
+            background-color: #d1d5db;
+            border-style: solid;
+        }
+        .height-indicator {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            /* background-color is set dynamically */
+            transition: height 0.3s ease, background-color 0.3s ease;
+        }
+        .color-swatch {
+            width: 1.75rem; /* 28px */
+            height: 1.75rem; /* 28px */
+            border-radius: 9999px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color 0.2s;
+            flex-shrink: 0; /* Prevent circles from shrinking */
+        }
+        .color-swatch.selected {
+            border-color: #0f172a; /* slate-900 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="main-container" class="container mx-auto p-4 lg:p-6 min-h-screen flex flex-col">
+        <header class="text-center mb-6 flex-shrink-0">
+            <h1 class="text-3xl lg:text-4xl font-bold text-gray-900">互動式三視圖學習工具</h1>
+            <p class="mt-2 text-lg text-gray-600">在右側點擊網格來建造模型，並觀察中間的立體變化與左側的三視圖。</p>
+        </header>
+
+        <div class="flex-grow flex flex-col md:flex-row gap-6">
+            
+            <!-- Left Column: 2D Views -->
+            <div class="w-full md:w-1/4 bg-white rounded-lg shadow-lg p-6 order-1">
+                <h2 class="text-2xl font-bold text-center mb-6">三視圖</h2>
+                <div class="flex flex-row md:flex-col items-center justify-around gap-8">
+                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">前視圖</h3><div id="view-front" class="view-grid"></div></div>
+                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">上視圖</h3><div id="view-top" class="view-grid"></div></div>
+                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">右視圖</h3><div id="view-right" class="view-grid"></div></div>
+                </div>
+            </div>
+
+            <!-- Middle Column: 3D Viewer -->
+            <div class="w-full md:w-1/2 bg-white rounded-lg shadow-lg p-4 flex flex-col order-3 md:order-2">
+                <div id="viewer-3d" class="w-full flex-grow cursor-grab active:cursor-grabbing rounded-md border-2 border-gray-300 relative min-h-[400px]">
+                </div>
+            </div>
+
+            <!-- Right Column: Builder -->
+            <div class="w-full md:w-1/4 bg-white rounded-lg shadow-lg p-6 order-2 md:order-3">
+                <h2 class="text-2xl font-bold text-center mb-4">建造控制器</h2>
+                 <div class="p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-md text-sm mb-4">
+                    <h4 class="font-bold">操作說明</h4>
+                    <p class="mt-1">點擊下方任一格子，即可在該位置堆疊方塊（最多3層）。點擊滿3層的格子則會將該疊方塊全部清除。</p>
+                </div>
+                <div id="builder-grid" class="builder-grid mx-auto mb-6"></div>
+                <div class="flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                         <span class="font-semibold text-lg">模型樣式</span>
+                        <div id="style-toggle" class="flex items-center justify-center p-1 rounded-lg bg-gray-200">
+                            <button id="btn-solid-style" class="px-3 py-1 text-sm font-medium rounded-md bg-yellow-500 text-white">實體</button>
+                            <button id="btn-wireframe-style" class="px-3 py-1 text-sm font-medium rounded-md text-gray-600">線框</button>
+                        </div>
+                    </div>
+                     <div class="flex flex-col gap-2">
+                        <span class="font-semibold text-lg">模型顏色</span>
+                        <div id="color-palette" class="flex justify-between items-center">
+                            <div class="color-swatch selected" style="background-color: #facc15;" data-color="#facc15"></div>
+                            <div class="color-swatch" style="background-color: #ef4444;" data-color="#ef4444"></div>
+                            <div class="color-swatch" style="background-color: #22c55e;" data-color="#22c55e"></div>
+                            <div class="color-swatch" style="background-color: #3b82f6;" data-color="#3b82f6"></div>
+                            <div class="color-swatch" style="background-color: #a855f7;" data-color="#a855f7"></div>
+                        </div>
+                     </div>
+                     <button id="btn-clear-all" class="w-full btn-view bg-gray-600">全部清除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- Global Variables ---
+        let scene, camera, renderer, controls, blocksGroup;
+        let blockData = [];
+        let heightMap = [ [0,0,0], [0,0,0], [0,0,0] ]; // [x][z] -> height
+        const gridSize = 3;
+        const maxStackHeight = 3;
+        const halfGrid = (gridSize - 1) / 2;
+        let currentStyle = 'solid';
+        let currentColor = '#facc15'; // Default color
+
+        // --- Materials ---
+        const solidMaterial = new THREE.MeshLambertMaterial({ 
+            color: new THREE.Color(currentColor),
+            transparent: true, 
+            opacity: 0.5,
+            side: THREE.DoubleSide
+        });
+        const transparentMaterial = new THREE.MeshBasicMaterial({ visible: false });
+        
+        const viewer3D = document.getElementById('viewer-3d');
+        const frontViewDiv = document.getElementById('view-front');
+        const topViewDiv = document.getElementById('view-top');
+        const rightViewDiv = document.getElementById('view-right');
+
+        // --- Initialization ---
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf3f4f6); // gray-100
+
+            camera = new THREE.PerspectiveCamera(50, viewer3D.clientWidth / viewer3D.clientHeight, 0.1, 1000);
+            camera.position.set(6, 6, 6);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(viewer3D.clientWidth, viewer3D.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            viewer3D.appendChild(renderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.minDistance = 4;
+            controls.maxDistance = 30;
+            
+            const ambientLight = new THREE.AmbientLight(0x404040, 4);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 3);
+            directionalLight.position.set(10, 10, 5);
+            scene.add(directionalLight);
+            
+            blocksGroup = new THREE.Group();
+            scene.add(blocksGroup);
+            
+            createFloorGrid();
+            createViewIndicators();
+            setupUI();
+            draw2DViews();
+            animate();
+        }
+
+        // --- Text Sprite Helper ---
+        function makeTextSprite(message, options = {}) {
+            const { fontsize = 60, fontface = "Arial", textColor = "rgba(0, 0, 0, 0.8)" } = options;
+            
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            
+            const font = `Bold ${fontsize}px ${fontface}`;
+            context.font = font;
+            
+            const metrics = context.measureText(message);
+            const textWidth = metrics.width;
+            
+            canvas.width = THREE.MathUtils.ceilPowerOfTwo(textWidth);
+            canvas.height = THREE.MathUtils.ceilPowerOfTwo(fontsize * 1.5);
+            
+            context.font = font;
+            context.fillStyle = textColor;
+            context.textAlign = "center";
+            context.textBaseline = "middle";
+
+            context.fillText(message, canvas.width / 2, canvas.height / 2);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMaterial = new THREE.SpriteMaterial({ 
+                map: texture, 
+                transparent: true,
+                depthTest: false 
+            });
+            const sprite = new THREE.Sprite(spriteMaterial);
+            
+            sprite.scale.set(canvas.width / 100, canvas.height / 100, 1.0);
+            return sprite;
+        }
+        
+        // --- UI Setup & Control ---
+        function setupUI() {
+            const builderGrid = document.getElementById('builder-grid');
+            for(let z = 0; z < gridSize; z++) {
+                for (let x = 0; x < gridSize; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'builder-cell';
+                    cell.dataset.x = x;
+                    cell.dataset.z = z;
+
+                    const heightIndicator = document.createElement('div');
+                    heightIndicator.className = 'height-indicator';
+                    heightIndicator.style.backgroundColor = `${currentColor}b3`; // Add alpha for initial color
+                    cell.appendChild(heightIndicator);
+                    
+                    const numberLabel = document.createElement('span');
+                    numberLabel.textContent = z * gridSize + x + 1;
+                    numberLabel.className = 'relative z-10 text-2xl font-bold text-gray-500 pointer-events-none';
+                    cell.appendChild(numberLabel);
+                    
+                    cell.addEventListener('click', () => handleBuilderClick(x, z));
+                    builderGrid.appendChild(cell);
+                }
+            }
+            
+            document.getElementById('btn-clear-all').addEventListener('click', () => {
+                 heightMap = [ [0,0,0], [0,0,0], [0,0,0] ];
+                 updateBuilderGridVisuals();
+                 regenerateAllBlocks();
+            });
+            
+            const btnSolid = document.getElementById('btn-solid-style');
+            const btnWireframe = document.getElementById('btn-wireframe-style');
+            btnSolid.addEventListener('click', () => setStyle('solid', btnSolid, btnWireframe));
+            btnWireframe.addEventListener('click', () => setStyle('wireframe', btnSolid, btnWireframe));
+
+            // Color Palette Logic
+            const colorSwatches = document.querySelectorAll('.color-swatch');
+            colorSwatches.forEach(swatch => {
+                swatch.addEventListener('click', () => {
+                    currentColor = swatch.dataset.color;
+                    solidMaterial.color.set(currentColor);
+                    draw2DViews(); // Redraw 2D views with new color
+                    updateBuilderGridVisuals(); // Update progress bar color
+
+                    // Update selected state
+                    document.querySelector('.color-swatch.selected').classList.remove('selected');
+                    swatch.classList.add('selected');
+                });
+            });
+
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function handleBuilderClick(x, z) {
+            let currentHeight = heightMap[x][z];
+            if (currentHeight < maxStackHeight) {
+                heightMap[x][z]++;
+            } else {
+                heightMap[x][z] = 0;
+            }
+            updateBuilderGridVisuals();
+            regenerateAllBlocks();
+        }
+
+        function updateBuilderGridVisuals() {
+            for(let x = 0; x < gridSize; x++) {
+                for (let z = 0; z < gridSize; z++) {
+                    const cell = document.querySelector(`.builder-cell[data-x='${x}'][data-z='${z}']`);
+                    const indicator = cell.querySelector('.height-indicator');
+                    const height = heightMap[x][z];
+                    const percentage = (height / maxStackHeight) * 100;
+                    indicator.style.height = `${percentage}%`;
+                    indicator.style.backgroundColor = `${currentColor}b3`; // 70% opacity in hex
+                }
+            }
+        }
+        
+        function setStyle(style, btnSolid, btnWireframe) {
+            currentStyle = style;
+            const newMaterial = style === 'solid' ? solidMaterial : transparentMaterial;
+            blocksGroup.children.forEach(block => {
+                block.material = newMaterial;
+            });
+
+            const activeBtnClasses = ['bg-yellow-500', 'text-white'];
+            const inactiveBtnClasses = ['text-gray-600', 'bg-transparent'];
+
+            if (style === 'solid') {
+                btnSolid.classList.add(...activeBtnClasses);
+                btnSolid.classList.remove(...inactiveBtnClasses);
+                btnWireframe.classList.remove(...activeBtnClasses);
+                btnWireframe.classList.add(...inactiveBtnClasses);
+            } else {
+                btnWireframe.classList.add(...activeBtnClasses);
+                btnWireframe.classList.remove(...inactiveBtnClasses);
+                btnSolid.classList.remove(...activeBtnClasses);
+                btnSolid.classList.add(...inactiveBtnClasses);
+            }
+        }
+
+        // --- Core 3D Functions ---
+        function createFloorGrid(){
+            const floorGroup = new THREE.Group();
+            const gridMaterial = new THREE.MeshBasicMaterial({ color: 0xe5e7eb, side: THREE.DoubleSide });
+            for(let z = 0; z < gridSize; z++){
+                for(let x = 0; x < gridSize; x++){
+                    const planeGeo = new THREE.PlaneGeometry(0.95, 0.95);
+                    const plane = new THREE.Mesh(planeGeo, gridMaterial);
+                    plane.rotation.x = -Math.PI / 2;
+                    plane.position.set(x - halfGrid, -halfGrid - 0.51, z - halfGrid);
+                    floorGroup.add(plane);
+                    
+                    const numberSprite = makeTextSprite((z * gridSize + x + 1).toString(), { fontsize: 80, textColor: 'rgba(107, 114, 128, 0.8)'});
+                    numberSprite.position.set(x - halfGrid, -halfGrid - 0.5, z-halfGrid);
+                    floorGroup.add(numberSprite);
+                }
+            }
+            scene.add(floorGroup);
+        }
+
+        function createViewIndicators() {
+            const indicatorsGroup = new THREE.Group();
+            
+            const frontArrow = new THREE.ArrowHelper(new THREE.Vector3(0,0,-1), new THREE.Vector3(0, -halfGrid, 3), 1, 0x000000, 0.5, 0.3);
+            const frontSprite = makeTextSprite('前視', {fontsize: 40});
+            frontSprite.position.set(0, -halfGrid, 4);
+            
+            const topArrow = new THREE.ArrowHelper(new THREE.Vector3(0,-1,0), new THREE.Vector3(0, 3, 0), 1, 0x000000, 0.5, 0.3);
+            const topSprite = makeTextSprite('上視', {fontsize: 40});
+            topSprite.position.set(0, 4, 0);
+            
+            const rightArrow = new THREE.ArrowHelper(new THREE.Vector3(-1,0,0), new THREE.Vector3(3, -halfGrid, 0), 1, 0x000000, 0.5, 0.3);
+            const rightSprite = makeTextSprite('右視', {fontsize: 40});
+            rightSprite.position.set(4, -halfGrid, 0);
+
+            indicatorsGroup.add(frontArrow, frontSprite, topArrow, topSprite, rightArrow, rightSprite);
+            scene.add(indicatorsGroup);
+        }
+        
+        function regenerateAllBlocks() {
+            while(blocksGroup.children.length > 0){ 
+                blocksGroup.remove(blocksGroup.children[0]); 
+            }
+            blockData = [];
+            
+            for(let x=0; x < gridSize; x++) {
+                for (let z=0; z < gridSize; z++) {
+                    const height = heightMap[x][z];
+                    for (let y=0; y < height; y++) {
+                        createSingleBlock(x, y, z);
+                    }
+                }
+            }
+            draw2DViews();
+        }
+
+        function createSingleBlock(x, y, z) {
+            blockData.push({ x, y, z });
+            
+            const geometry = new THREE.BoxGeometry(1, 1, 1);
+            const material = currentStyle === 'solid' ? solidMaterial : transparentMaterial;
+            const cube = new THREE.Mesh(geometry, material);
+            cube.position.set(x - halfGrid, y - halfGrid, z - halfGrid);
+
+            const edges = new THREE.EdgesGeometry(geometry);
+            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 }));
+            cube.add(line);
+            
+            blocksGroup.add(cube);
+        }
+
+        function draw2DViews() {
+            drawProjection(frontViewDiv, 'front');
+            drawProjection(topViewDiv, 'top');
+            drawProjection(rightViewDiv, 'right');
+        }
+
+        function drawProjection(container, viewType) {
+            container.innerHTML = '';
+            const projectionGrid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(false));
+
+            for(const block of blockData){
+                let col, row;
+                switch (viewType) {
+                    case 'front': 
+                        col = block.x;
+                        row = gridSize - 1 - block.y;
+                        projectionGrid[row][col] = true;
+                        break;
+                    case 'top':
+                        col = block.x;
+                        row = block.z;
+                        projectionGrid[row][col] = true;
+                        break;
+                    case 'right':
+                        col = gridSize - 1 - block.z;
+                        row = gridSize - 1 - block.y;
+                        projectionGrid[row][col] = true;
+                        break;
+                }
+            }
+            
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    if (projectionGrid[r][c]) {
+                        cell.style.backgroundColor = currentColor;
+                    }
+                    container.appendChild(cell);
+                }
+            }
+        }
+        
+        // --- Event Handlers & Animation Loop ---
+        function onWindowResize() {
+            camera.aspect = viewer3D.clientWidth / viewer3D.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(viewer3D.clientWidth, viewer3D.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        init();
+        
+        // --- Helper Styles ---
+        const styleEl = document.createElement('style');
+        styleEl.innerHTML = `
+            .btn-view {
+                color: white;
+                font-weight: bold;
+                padding: 0.5rem 1.25rem;
+                border-radius: 0.5rem;
+                transition: background-color 0.2s;
+                box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1);
+            }
+            .bg-gray-600:hover { background-color: #4b5563; }
+        `;
+        document.head.appendChild(styleEl);
+
+    </script>
+</body>
+</html>
