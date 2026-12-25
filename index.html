@@ -236,6 +236,7 @@
             
             createFloorGrid();
             createViewIndicators();
+            createHand();
             setupUI();
             onViewerResize();
             draw2DViews();
@@ -303,6 +304,7 @@
             }
             
             document.getElementById('btn-clear-all').addEventListener('click', () => {
+                 finishHandAnimation();
                  heightMap = [ [0,0,0], [0,0,0], [0,0,0] ];
                  updateBuilderGridVisuals();
                  regenerateAllBlocks();
@@ -335,6 +337,7 @@
         }
 
         function handleBuilderClick(x, z) {
+            finishHandAnimation(); // 連續快點時，先讓上一塊直接就定位
             let currentHeight = heightMap[x][z];
             if (currentHeight < maxStackHeight) {
                 heightMap[x][z]++;
@@ -342,7 +345,8 @@
                 heightMap[x][z] = 0;
             }
             updateBuilderGridVisuals();
-            regenerateAllBlocks();
+            if (currentHeight < maxStackHeight) placeWithHand(x, currentHeight, z);
+            else takeAwayWithHand(x, z);
         }
 
         function updateBuilderGridVisuals() {
@@ -484,6 +488,204 @@
             }
         }
 
+        // --- 手：把方塊拿來放下，或把整疊拿走 ---
+        const HAND_CANVAS = 512;
+        const HAND_UNIT = 105;                  // 畫布上一個方塊邊長的像素數
+        const HAND_ANCHOR = { x: 190, y: 372 }; // 畫布上「被拿著的方塊中心」
+        const HAND_DURATION = 1000;
+        const HOVER_Y = 3.3 - halfGrid;    // 移動時高過最高的一疊，不會穿過其他方塊
+        let handSprite, handTextures;
+        let handAnimation = null;
+
+        // 手的畫法沿用「摺紙互動實驗室」：無描邊、柔和漸層膚色、膠囊形手指、淡淡的指縫與指甲
+        // 每根手指：[根部, 指尖, 根部寬, 指尖寬, 彎曲]；座標以手指朝上為準
+        const HAND_POSES = {
+            closed: {
+                thumb: [[8, 108], [-16, -4], 25, 16, -15],
+                fingers: [[[56, 74], [80, 46], 16.5, 13, 5], [[42, 68], [80, 32], 19, 14.5, 7],
+                          [[26, 64], [77, 19], 20.5, 15.5, 9], [[12, 66], [70, 9], 20.5, 15.5, 10]]
+            },
+            open: {
+                thumb: [[8, 108], [-32, 2], 25, 16, -13],
+                fingers: [[[56, 74], [94, 52], 16.5, 13, 4], [[42, 68], [96, 37], 19, 14.5, 6],
+                          [[26, 64], [93, 23], 20.5, 15.5, 8], [[12, 66], [86, 12], 20.5, 15.5, 9]]
+            }
+        };
+
+        function drawHandTexture(poseName) {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = HAND_CANVAS;
+            const ctx = canvas.getContext('2d');
+            const { thumb, fingers } = HAND_POSES[poseName];
+
+            // 從右上方伸進來，手指朝下
+            ctx.translate(HAND_ANCHOR.x, HAND_ANCHOR.y);
+            ctx.translate(-28 * HAND_UNIT / 55, 8 * HAND_UNIT / 55); // 讓手掌位在方塊正上方
+            ctx.rotate(Math.PI + 0.22);
+            ctx.scale(-HAND_UNIT / 55, HAND_UNIT / 55);
+
+            const digit = ([[bx, by], [tx, ty], wb, wt, bend]) => {
+                const len = Math.hypot(tx - bx, ty - by);
+                const ux = (tx - bx) / len, uy = (ty - by) / len, nx = -uy, ny = ux;
+                const mx = (bx + tx) / 2 + nx * bend * 2, my = (by + ty) / 2 + ny * bend * 2;
+                // 指尖方向跟著彎曲
+                const el = Math.hypot(tx - mx, ty - my), ex = (tx - mx) / el, ey = (ty - my) / el;
+                const wm = (wb + wt) / 4;
+                const path = new Path2D();
+                path.moveTo(bx + nx * wb / 2, by + ny * wb / 2);
+                path.quadraticCurveTo(mx + nx * wm, my + ny * wm, tx - ey * wt / 2, ty + ex * wt / 2);
+                const angle = Math.atan2(ex, -ey);
+                path.arc(tx, ty, wt / 2, angle, angle + Math.PI, true);
+                path.quadraticCurveTo(mx - nx * wm, my - ny * wm, bx - nx * wb / 2, by - ny * wb / 2);
+                path.closePath();
+                return { path, bx, by, tx, ty, wb, wt, mx, my, nx, ny, ex, ey, wm };
+            };
+            const palm = new Path2D('M-8 74C-4 60 12 56 18 60C24 55 34 56 38 62C44 59 53 62 55 69C61 66 68 70 66 80C70 104 64 130 56 150L10 150C0 130-14 102-8 74Z');
+            const thumbShape = digit(thumb), fingerShapes = fingers.map(digit);
+            const fillHand = style => {
+                ctx.fillStyle = style;
+                [palm, ...fingerShapes.map(f => f.path), thumbShape.path].forEach(p => ctx.fill(p));
+            };
+
+            // 柔和的影子
+            [[4, 0.05], [2.5, 0.06]].forEach(([d, alpha]) => {
+                ctx.save(); ctx.translate(-d, -d); fillHand(`rgba(27,36,48,${alpha})`); ctx.restore();
+            });
+            // 袖口
+            ctx.beginPath(); ctx.roundRect(-2, 140, 68, 42, 9); ctx.fillStyle = '#3b82f6'; ctx.fill();
+            // 整隻手一體成形
+            const skin = ctx.createLinearGradient(-30, 0, 70, 150);
+            skin.addColorStop(0, '#F6D5C0'); skin.addColorStop(0.5, '#EDBFA1'); skin.addColorStop(1, '#DFA88A');
+            fillHand(skin);
+
+            ctx.lineCap = 'round';
+            const nail = f => {
+                ctx.save();
+                ctx.translate(f.tx - f.ex * f.wt * 0.3, f.ty - f.ey * f.wt * 0.3);
+                ctx.rotate(Math.atan2(f.ey, f.ex));
+                ctx.beginPath(); ctx.roundRect(-f.wt * 0.47, -f.wt * 0.36, f.wt * 0.94, f.wt * 0.72, f.wt * 0.3);
+                ctx.fillStyle = 'rgba(252,234,226,.85)'; ctx.fill();
+                ctx.restore();
+            };
+            fingerShapes.forEach((f, i) => {
+                if (i > 0) { // 指縫：和前一指相鄰的那一側
+                    ctx.beginPath();
+                    ctx.moveTo(f.bx + f.nx * f.wb / 2, f.by + f.ny * f.wb / 2);
+                    ctx.quadraticCurveTo(f.mx + f.nx * f.wm, f.my + f.ny * f.wm, f.tx - f.ey * f.wt / 2, f.ty + f.ex * f.wt / 2);
+                    ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(170,110,85,.38)'; ctx.stroke();
+                }
+                ctx.beginPath(); // 反光
+                ctx.moveTo(f.bx, f.by); ctx.quadraticCurveTo(f.mx, f.my, f.tx - f.ex * f.wt, f.ty - f.ey * f.wt);
+                ctx.lineWidth = f.wt * 0.3; ctx.strokeStyle = 'rgba(255,240,230,.35)'; ctx.stroke();
+                nail(f);
+            });
+            nail(thumbShape);
+            [[10, 72, 8, 106], [28, 70, 29, 110], [44, 74, 47, 110]].forEach(([x1, y1, x2, y2]) => {
+                ctx.beginPath(); ctx.moveTo(x1, y1);
+                ctx.quadraticCurveTo((x1 + x2) / 2 + 3, (y1 + y2) / 2, x2, y2);
+                ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,236,224,.3)'; ctx.stroke();
+            });
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            return texture;
+        }
+
+        function createHand() {
+            handTextures = { closed: drawHandTexture('closed'), open: drawHandTexture('open') };
+            handSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: handTextures.closed, transparent: true, depthWrite: false
+            }));
+            handSprite.center.set(HAND_ANCHOR.x / HAND_CANVAS, 1 - HAND_ANCHOR.y / HAND_CANVAS);
+            handSprite.scale.setScalar(HAND_CANVAS / HAND_UNIT);
+            handSprite.renderOrder = 10;
+            handSprite.visible = false;
+            scene.add(handSprite);
+        }
+
+        const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const easeInOut = t => t * t * (3 - 2 * t);
+        const phase = (t, from, to) => easeInOut(Math.min(1, Math.max(0, (t - from) / (to - from))));
+
+        function placeWithHand(x, y, z) {
+            if (prefersReducedMotion()) { regenerateAllBlocks(); return; }
+            regenerateAllBlocks(false); // 方塊落定後才更新三視圖
+            const cube = blocksGroup.children.find(b => b.userData.x === x && b.userData.y === y && b.userData.z === z);
+            startHandAnimation('place', [cube], () => draw2DViews());
+        }
+
+        function takeAwayWithHand(x, z) {
+            if (prefersReducedMotion()) { regenerateAllBlocks(); return; }
+            const stack = blocksGroup.children.filter(b => b.userData.x === x && b.userData.z === z);
+            startHandAnimation('take', stack, () => regenerateAllBlocks());
+        }
+
+        function startHandAnimation(type, cubes, onSettled) {
+            handAnimation = {
+                type, cubes, onSettled, settled: false, start: performance.now(),
+                homes: cubes.map(c => c.position.clone()),
+                top: cubes[cubes.length - 1].position.clone() // 手拿著最上面那塊
+            };
+            stepHandAnimation();
+        }
+
+        function settleHandAnimation() {
+            const a = handAnimation;
+            if (a.settled) return;
+            a.settled = true;
+            a.cubes.forEach((c, i) => c.position.copy(a.homes[i]));
+            a.onSettled();
+        }
+
+        function finishHandAnimation() {
+            if (!handAnimation) return;
+            settleHandAnimation();
+            handAnimation = null;
+            handSprite.visible = false;
+        }
+
+        function stepHandAnimation() {
+            const a = handAnimation;
+            const t = Math.max(0, (performance.now() - a.start) / HAND_DURATION);
+            if (t >= 1) { finishHandAnimation(); return; }
+
+            // 從畫面的右上方進出
+            const side = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(1.6);
+            const lift = HOVER_Y - a.top.y;
+            const handOffset = new THREE.Vector3();
+            const cubeOffset = new THREE.Vector3();
+            let opacity, isOpen;
+            if (a.type === 'place') {
+                const across = 1 - phase(t, 0, 0.35), above = 1 - phase(t, 0.3, 0.68), leave = phase(t, 0.72, 1);
+                cubeOffset.copy(side).multiplyScalar(across);
+                cubeOffset.y += lift * above;
+                handOffset.copy(cubeOffset).addScaledVector(side, leave * 0.8);
+                handOffset.y += leave * 1.6;
+                opacity = Math.min(phase(t, 0, 0.12), 1 - phase(t, 0.82, 1));
+                isOpen = t > 0.7;
+                if (t > 0.7) settleHandAnimation();
+            } else {
+                const arrive = 1 - phase(t, 0, 0.3), up = phase(t, 0.38, 0.8), across = phase(t, 0.65, 1);
+                cubeOffset.copy(side).multiplyScalar(across);
+                cubeOffset.y += (lift + 1.5) * up;
+                handOffset.copy(cubeOffset).addScaledVector(side, arrive * 0.8);
+                handOffset.y += arrive * 1.6;
+                opacity = Math.min(phase(t, 0, 0.12), 1 - phase(t, 0.85, 1));
+                isOpen = t < 0.34;
+            }
+            if (!a.settled) a.cubes.forEach((c, i) => c.position.copy(a.homes[i]).add(cubeOffset));
+
+            const toCamera = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2);
+            handSprite.position.copy(a.top).add(handOffset).addScaledVector(toCamera, 0.9);
+            // 正對方塊的一面時看起來比較窄，手指跟著收攏
+            const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+            const halfWidth = (Math.abs(right.x) + Math.abs(right.y) + Math.abs(right.z)) / 2;
+            handSprite.scale.x = handSprite.scale.y * Math.max(0.78, halfWidth / Math.SQRT1_2);
+            handSprite.material.map = isOpen ? handTextures.open : handTextures.closed;
+            handSprite.material.opacity = opacity;
+            handSprite.visible = true;
+        }
+
         // --- Core 3D Functions ---
         function createFloorGrid(){
             const floorGroup = new THREE.Group();
@@ -529,7 +731,7 @@
             scene.add(indicatorsGroup);
         }
         
-        function regenerateAllBlocks() {
+        function regenerateAllBlocks(redrawViews = true) {
             while(blocksGroup.children.length > 0){ 
                 blocksGroup.remove(blocksGroup.children[0]); 
             }
@@ -543,7 +745,7 @@
                     }
                 }
             }
-            draw2DViews();
+            if (redrawViews) draw2DViews();
         }
 
         function createSingleBlock(x, y, z) {
@@ -553,6 +755,7 @@
             const material = styleMaterials[currentStyle];
             const cube = new THREE.Mesh(geometry, material);
             cube.position.set(x - halfGrid, y - halfGrid, z - halfGrid);
+            cube.userData = { x, y, z };
 
             const edges = new THREE.EdgesGeometry(geometry);
             const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 }));
@@ -621,6 +824,7 @@
 
         function animate() {
             requestAnimationFrame(animate);
+            if (handAnimation) stepHandAnimation();
             if (cameraTween) stepCameraTween();
             else controls.update();
             renderer.render(scene, camera);
