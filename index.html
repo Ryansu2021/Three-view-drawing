@@ -116,6 +116,14 @@
         .paint-cell:hover { outline: 2px solid #6b7280; outline-offset: -2px; }
         .grid-cell { display: flex; align-items: center; justify-content: center; font-weight: 900; line-height: 1; }
         .grid-cell.wrong { border: 3px solid #b91c1c; color: #991b1b; font-size: calc(var(--cell) * 0.55); }
+        /* 答對時的紅勾：畫三視圖時在右下空位，堆積木時在立體圖左上角 */
+        #main-container { overflow-x: clip; }
+        #tick-mark { display: none; position: relative; pointer-events: none; z-index: 30; scroll-margin: 190px 0 16px; }
+        #tick-mark.show { display: block; }
+        #tick-mark canvas { position: absolute; left: -60%; top: -60%; width: 300%; height: 300%; }
+        [data-mode="draw"] #tick-mark { align-self: end; width: calc(var(--tick-cell, 40px) * 3 + 4px); aspect-ratio: 1; }
+        [data-mode="build"] #viewer-card { position: relative; }
+        [data-mode="build"] #tick-mark { position: absolute; left: 8%; width: min(28%, 130px); aspect-ratio: 1; }
         .view-badge { font-weight: 900; }
         .view-badge.right { color: #15803d; }
         .view-badge.wrong { color: #b91c1c; }
@@ -376,7 +384,10 @@
                 document.getElementById(`btn-${style}-style`).addEventListener('click', () => setStyle(style));
             });
             document.querySelectorAll('.btn-camera').forEach(btn => {
-                btn.addEventListener('click', () => goToView(btn.dataset.view));
+                btn.addEventListener('click', () => {
+                    if (mode === 'build') hideTick(); // 轉過去看時不擋住立體圖
+                    goToView(btn.dataset.view);
+                });
             });
 
             // Color Palette Logic
@@ -580,6 +591,12 @@
                 thumb: [[8, 108], [-32, 2], 25, 16, -13],
                 fingers: [[[56, 74], [94, 52], 16.5, 13, 4], [[42, 68], [96, 37], 19, 14.5, 6],
                           [[26, 64], [93, 23], 20.5, 15.5, 8], [[12, 66], [86, 12], 20.5, 15.5, 9]]
+            },
+            pen: {
+                thumb: [[6, 108], [-13, 22], 25, 16.5, -8],
+                fingers: [[[56, 74], [45, 40], 16.5, 13, 3], [[42, 68], [29, 25], 19, 14.5, 3],
+                          [[26, 64], [13, 13], 20.5, 15.5, 3], [[10, 66], [-5, 3], 20.5, 15.5, 5]],
+                pen: { tip: [-24, -34], end: [42, 100] }
             }
         };
 
@@ -587,14 +604,20 @@
             const canvas = document.createElement('canvas');
             canvas.width = canvas.height = HAND_CANVAS;
             const ctx = canvas.getContext('2d');
-            const { thumb, fingers } = HAND_POSES[poseName];
 
             // 從右上方伸進來，手指朝下
             ctx.translate(HAND_ANCHOR.x, HAND_ANCHOR.y);
             ctx.translate(-28 * HAND_UNIT / 55, 8 * HAND_UNIT / 55); // 讓手掌位在方塊正上方
             ctx.rotate(Math.PI + 0.22);
             ctx.scale(-HAND_UNIT / 55, HAND_UNIT / 55);
+            paintHand(ctx, HAND_POSES[poseName], -1);
 
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            return texture;
+        }
+
+        function paintHand(ctx, { thumb, fingers, pen }, shadowSide) {
             const digit = ([[bx, by], [tx, ty], wb, wt, bend]) => {
                 const len = Math.hypot(tx - bx, ty - by);
                 const ux = (tx - bx) / len, uy = (ty - by) / len, nx = -uy, ny = ux;
@@ -620,7 +643,7 @@
 
             // 柔和的影子
             [[4, 0.05], [2.5, 0.06]].forEach(([d, alpha]) => {
-                ctx.save(); ctx.translate(-d, -d); fillHand(`rgba(27,36,48,${alpha})`); ctx.restore();
+                ctx.save(); ctx.translate(d * shadowSide, d * shadowSide); fillHand(`rgba(27,36,48,${alpha})`); ctx.restore();
             });
             // 袖口
             ctx.beginPath(); ctx.roundRect(-2, 140, 68, 42, 9); ctx.fillStyle = '#3b82f6'; ctx.fill();
@@ -656,10 +679,29 @@
                 ctx.quadraticCurveTo((x1 + x2) / 2 + 3, (y1 + y2) / 2, x2, y2);
                 ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,236,224,.3)'; ctx.stroke();
             });
+            if (pen) { // 紅筆夾在食指和拇指之間：先畫筆，再把這兩指疊上去
+                drawPen(ctx, pen);
+                [fingerShapes[fingerShapes.length - 1], thumbShape].forEach(f => {
+                    ctx.save(); ctx.translate(1.5, 2); ctx.fillStyle = 'rgba(27,36,48,.12)'; ctx.fill(f.path); ctx.restore();
+                    ctx.fillStyle = skin; ctx.fill(f.path);
+                    nail(f);
+                });
+            }
+        }
 
-            const texture = new THREE.CanvasTexture(canvas);
-            texture.colorSpace = THREE.SRGBColorSpace;
-            return texture;
+        function drawPen(ctx, { tip, end }) {
+            const length = Math.hypot(end[0] - tip[0], end[1] - tip[1]);
+            ctx.save();
+            ctx.translate(tip[0], tip[1]);
+            ctx.rotate(Math.atan2(end[1] - tip[1], end[0] - tip[0]));
+            ctx.fillStyle = '#7f1d1d'; // 筆尖
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(9, -3); ctx.lineTo(9, 3); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#e8b98a';
+            ctx.beginPath(); ctx.moveTo(8, -3); ctx.lineTo(22, -6.5); ctx.lineTo(22, 6.5); ctx.lineTo(8, 3); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath(); ctx.roundRect(21, -6.5, length - 21, 13, [0, 5, 5, 0]); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(24, -4, length - 30, 2.5);
+            ctx.restore();
         }
 
         function createHand() {
@@ -947,6 +989,7 @@
 
         function setMode(next) {
             if (next === mode) return;
+            hideTick();
             finishHandAnimation();
             savedMaps[mode] = heightMap;
             mode = next;
@@ -963,6 +1006,7 @@
 
         function newQuestion() {
             finishHandAnimation();
+            hideTick();
             const c = challenges[mode];
             c.number++;
             const map = makeQuestion(mode, c.number, c.answer);
@@ -992,10 +1036,91 @@
             goToView('iso');
         }
 
+        // --- 答對：手拿紅筆畫一個勾 ---
+        const TICK_MS = { enter: 300, draw: 650, leave: 400 };
+        const tickMark = document.createElement('div');
+        tickMark.id = 'tick-mark';
+        tickMark.setAttribute('aria-hidden', 'true'); // 文字訊息已說明答對
+        const tickCanvas = tickMark.appendChild(document.createElement('canvas'));
+        let tickFrame = 0;
+
+        // 勾的路徑，座標以紅勾範圍的邊長為 1；依長度平均取點，筆速才會一致
+        const TICK_POINTS = (() => {
+            const curve = (a, b, c, n) => Array.from({ length: n }, (_, i) => {
+                const t = i / (n - 1), u = 1 - t;
+                return [0, 1].map(k => u * u * a[k] + 2 * u * t * b[k] + t * t * c[k]);
+            });
+            return [...curve([0.12, 0.52], [0.27, 0.62], [0.38, 0.84], 16), ...curve([0.38, 0.84], [0.56, 0.42], [0.94, 0.1], 34)];
+        })();
+
+        function hideTick() {
+            cancelAnimationFrame(tickFrame);
+            tickMark.classList.remove('show');
+        }
+
+        function showTick() {
+            hideTick();
+            if (mode === 'draw') {
+                document.getElementById('views-list').appendChild(tickMark);
+                tickMark.style.setProperty('--tick-cell', getComputedStyle(frontViewDiv).getPropertyValue('--cell'));
+            } else {
+                document.getElementById('viewer-card').appendChild(tickMark);
+                tickMark.style.top = `${viewer3D.offsetTop + 12}px`;
+            }
+            tickMark.classList.add('show');
+            tickMark.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+
+            const size = tickMark.clientWidth;
+            const ratio = Math.min(2, window.devicePixelRatio || 1);
+            tickCanvas.width = tickCanvas.height = Math.round(size * 3 * ratio);
+            const ctx = tickCanvas.getContext('2d');
+            const start = performance.now();
+            const total = TICK_MS.enter + TICK_MS.draw + TICK_MS.leave;
+            const still = prefersReducedMotion();
+
+            const paint = () => {
+                const now = still ? total : performance.now() - start;
+                const drawn = Math.min(1, Math.max(0, (now - TICK_MS.enter) / TICK_MS.draw));
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, tickCanvas.width, tickCanvas.height);
+                ctx.setTransform(size * ratio, 0, 0, size * ratio, size * ratio * 0.6, size * ratio * 0.6);
+
+                const last = Math.round(drawn * (TICK_POINTS.length - 1));
+                if (drawn > 0) {
+                    ctx.beginPath();
+                    TICK_POINTS.slice(0, last + 1).forEach(([x, y]) => ctx.lineTo(x, y));
+                    ctx.lineCap = ctx.lineJoin = 'round';
+                    ctx.lineWidth = 0.1;
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.stroke();
+                }
+                if (now >= total) return;
+
+                // 手從右下方進來，畫完再往右下方離開
+                const enter = 1 - phase(now, 0, TICK_MS.enter);
+                const leave = phase(now, TICK_MS.enter + TICK_MS.draw, total);
+                const away = Math.max(enter, leave);
+                const [x, y] = TICK_POINTS[last];
+                const { tip } = HAND_POSES.pen.pen;
+                ctx.save();
+                ctx.globalAlpha = 1 - away;
+                ctx.translate(x + away * 0.5, y + away * 0.4);
+                ctx.rotate(-0.5);
+                const scale = 1 / 150;
+                ctx.scale(scale, scale);
+                ctx.translate(-tip[0], -tip[1]);
+                paintHand(ctx, HAND_POSES.pen, 1);
+                ctx.restore();
+                tickFrame = requestAnimationFrame(paint);
+            };
+            paint();
+        }
+
         // 學生改了答案，先收起上次的對錯標記
         function clearResult() {
             const c = challenges[mode];
             if (!c.result) return;
+            hideTick();
             c.result = null;
             c.message = mode === 'draw' ? '改好了再對一次答案。' : '調整好了再對一次答案。';
             updateChallengeBar();
@@ -1067,6 +1192,7 @@
             updateChallengeBar();
             applyCameraLimits();
             drawChallengeViews();
+            if (c.result === 'right') showTick();
         }
 
         function checkDrawing(c) {
