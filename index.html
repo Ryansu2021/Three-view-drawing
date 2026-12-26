@@ -112,18 +112,16 @@
         [data-mode="free"] #challenge-bar { display: none; }
         body:not([data-mode="free"]) .free-only { display: none; }
         [data-mode="draw"] #builder-card { display: none; }
+        [data-mode="build"] .grid-cell { font-size: calc(var(--cell) * 0.6); color: #111827; }
         .paint-cell { cursor: pointer; padding: 0; background-color: transparent; }
         .paint-cell:hover { outline: 2px solid #6b7280; outline-offset: -2px; }
         .grid-cell { display: flex; align-items: center; justify-content: center; font-weight: 900; line-height: 1; }
         .grid-cell.wrong { border: 3px solid #b91c1c; color: #991b1b; font-size: calc(var(--cell) * 0.55); }
-        /* 答對時的紅勾：畫三視圖時在右下空位，堆積木時在立體圖左上角 */
+        /* 答對時的紅勾：畫布蓋在三個視圖上，右、下方多留空間給手 */
         #main-container { overflow-x: clip; }
-        #tick-mark { display: none; position: relative; pointer-events: none; z-index: 30; scroll-margin: 190px 0 16px; }
-        #tick-mark.show { display: block; }
-        #tick-mark canvas { position: absolute; left: -60%; top: -60%; width: 300%; height: 300%; }
-        [data-mode="draw"] #tick-mark { align-self: end; width: calc(var(--tick-cell, 40px) * 3 + 4px); aspect-ratio: 1; }
-        [data-mode="build"] #viewer-card { position: relative; }
-        [data-mode="build"] #tick-mark { position: absolute; left: 8%; width: min(28%, 130px); aspect-ratio: 1; }
+        #views-list { position: relative; scroll-margin: 190px 0 16px; }
+        #tick-canvas { display: none; position: absolute; left: 0; top: 0; pointer-events: none; z-index: 30; }
+        #tick-canvas.show { display: block; }
         .view-badge { font-weight: 900; }
         .view-badge.right { color: #15803d; }
         .view-badge.wrong { color: #b91c1c; }
@@ -175,6 +173,9 @@
                 <div id="challenge-message" role="status"></div>
             </div>
             <button type="button" id="btn-skip" class="btn-challenge">換一題</button>
+            <button type="button" id="btn-solutions" class="btn-challenge">看所有堆法</button>
+            <button type="button" id="btn-solution-prev" class="btn-challenge">上一種</button>
+            <button type="button" id="btn-solution-next" class="btn-challenge">下一種</button>
             <button type="button" id="btn-check" class="btn-challenge primary">對答案</button>
         </div>
 
@@ -384,10 +385,7 @@
                 document.getElementById(`btn-${style}-style`).addEventListener('click', () => setStyle(style));
             });
             document.querySelectorAll('.btn-camera').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    if (mode === 'build') hideTick(); // 轉過去看時不擋住立體圖
-                    goToView(btn.dataset.view);
-                });
+                btn.addEventListener('click', () => goToView(btn.dataset.view));
             });
 
             // Color Palette Logic
@@ -411,6 +409,9 @@
             });
             document.getElementById('btn-check').addEventListener('click', onCheckButton);
             document.getElementById('btn-skip').addEventListener('click', newQuestion);
+            document.getElementById('btn-solutions').addEventListener('click', () => showSolution(0));
+            document.getElementById('btn-solution-prev').addEventListener('click', () => showSolution(challenges.build.shown - 1));
+            document.getElementById('btn-solution-next').addEventListener('click', () => showSolution(challenges.build.shown + 1));
 
             new ResizeObserver(onViewerResize).observe(viewer3D);
         }
@@ -983,6 +984,7 @@
                 if (sameGrid(v.right, v.right.map(row => [...row].reverse()))) continue; // 右視圖左右對稱就看不出方向搞反
                 if (previous && VIEWS.every(name => sameGrid(v[name], previous[name]))) continue;
                 if (type === 'draw' && !isReadable(map)) continue;
+                if (type === 'build' && solutionsOf(v).length > 12) continue; // 堆法太多就不容易看完
                 return map;
             }
         }
@@ -1012,6 +1014,7 @@
             const map = makeQuestion(mode, c.number, c.answer);
             c.answer = viewsOf(map);
             c.result = null;
+            c.shown = null;
             c.counted = false;
             if (mode === 'draw') {
                 c.map = map;
@@ -1033,16 +1036,20 @@
                 if (mode === 'free') document.getElementById(`badge-${name}`).textContent = '';
             });
             updateChallengeBar();
+            if (mode !== 'free' && challenges[mode].result === 'right' && challenges[mode].shown == null) showTick(false);
             goToView('iso');
         }
 
         // --- 答對：手拿紅筆畫一個勾 ---
-        const TICK_MS = { enter: 300, draw: 650, leave: 400 };
-        const tickMark = document.createElement('div');
-        tickMark.id = 'tick-mark';
-        tickMark.setAttribute('aria-hidden', 'true'); // 文字訊息已說明答對
-        const tickCanvas = tickMark.appendChild(document.createElement('canvas'));
+        const TICK_MS = { enter: 300, draw: 420, move: 240, leave: 400 };
+        const TICK_ROOM = 190; // 給手的空間
+        const viewsList = document.getElementById('views-list');
+        const tickCanvas = viewsList.appendChild(document.createElement('canvas'));
+        tickCanvas.id = 'tick-canvas';
+        tickCanvas.setAttribute('aria-hidden', 'true'); // 文字訊息已說明答對
         let tickFrame = 0;
+        let tickLayout = ''; // 畫勾當時的版面大小
+        const viewsLayout = () => `${viewsList.clientWidth}x${viewsList.clientHeight}`;
 
         // 勾的路徑，座標以紅勾範圍的邊長為 1；依長度平均取點，筆速才會一致
         const TICK_POINTS = (() => {
@@ -1055,58 +1062,72 @@
 
         function hideTick() {
             cancelAnimationFrame(tickFrame);
-            tickMark.classList.remove('show');
+            tickCanvas.classList.remove('show');
         }
 
-        function showTick() {
+        // 在前、上、右視圖上依序各畫一個勾
+        function showTick(animate = true) {
             hideTick();
-            if (mode === 'draw') {
-                document.getElementById('views-list').appendChild(tickMark);
-                tickMark.style.setProperty('--tick-cell', getComputedStyle(frontViewDiv).getPropertyValue('--cell'));
-            } else {
-                document.getElementById('viewer-card').appendChild(tickMark);
-                tickMark.style.top = `${viewer3D.offsetTop + 12}px`;
-            }
-            tickMark.classList.add('show');
-            tickMark.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+            tickCanvas.classList.add('show');
+            const still = !animate || prefersReducedMotion();
+            if (animate) viewsList.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
 
-            const size = tickMark.clientWidth;
             const ratio = Math.min(2, window.devicePixelRatio || 1);
-            tickCanvas.width = tickCanvas.height = Math.round(size * 3 * ratio);
+            const room = still ? 0 : TICK_ROOM;
+            const width = viewsList.clientWidth + room, height = viewsList.clientHeight + room;
+            tickLayout = viewsLayout();
+            tickCanvas.style.width = `${width}px`;
+            tickCanvas.style.height = `${height}px`;
+            tickCanvas.width = Math.round(width * ratio);
+            tickCanvas.height = Math.round(height * ratio);
             const ctx = tickCanvas.getContext('2d');
+
+            const origin = viewsList.getBoundingClientRect();
+            const boxes = VIEWS.map(name => {
+                const box = viewDivs[name].getBoundingClientRect();
+                const size = box.width * 0.84;
+                return { x: box.left - origin.left + (box.width - size) / 2, y: box.top - origin.top + (box.height - size) / 2, size };
+            });
+            const at = (box, [x, y]) => [box.x + x * box.size, box.y + y * box.size];
+            const lastPoint = TICK_POINTS[TICK_POINTS.length - 1];
+            const step = TICK_MS.draw + TICK_MS.move;
+            const drawEnd = TICK_MS.enter + step * boxes.length - TICK_MS.move;
+            const total = drawEnd + TICK_MS.leave;
             const start = performance.now();
-            const total = TICK_MS.enter + TICK_MS.draw + TICK_MS.leave;
-            const still = prefersReducedMotion();
 
             const paint = () => {
                 const now = still ? total : performance.now() - start;
-                const drawn = Math.min(1, Math.max(0, (now - TICK_MS.enter) / TICK_MS.draw));
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.clearRect(0, 0, tickCanvas.width, tickCanvas.height);
-                ctx.setTransform(size * ratio, 0, 0, size * ratio, size * ratio * 0.6, size * ratio * 0.6);
-
-                const last = Math.round(drawn * (TICK_POINTS.length - 1));
-                if (drawn > 0) {
+                if (!still && now >= total) { showTick(false); return; } // 手離開後，收回多留的空間
+                ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+                ctx.clearRect(0, 0, width, height);
+                let pen = at(boxes[0], TICK_POINTS[0]);
+                boxes.forEach((box, i) => {
+                    const begin = TICK_MS.enter + step * i;
+                    const drawn = Math.min(1, Math.max(0, (now - begin) / TICK_MS.draw));
+                    if (drawn <= 0) return;
+                    const points = TICK_POINTS.slice(0, Math.round(drawn * (TICK_POINTS.length - 1)) + 1).map(p => at(box, p));
                     ctx.beginPath();
-                    TICK_POINTS.slice(0, last + 1).forEach(([x, y]) => ctx.lineTo(x, y));
+                    points.forEach(([x, y]) => ctx.lineTo(x, y));
                     ctx.lineCap = ctx.lineJoin = 'round';
-                    ctx.lineWidth = 0.1;
-                    ctx.strokeStyle = '#dc2626';
-                    ctx.stroke();
-                }
+                    ctx.lineWidth = box.size * 0.1 + 4; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); // 白邊，在黃格上也清楚
+                    ctx.lineWidth = box.size * 0.1; ctx.strokeStyle = '#dc2626'; ctx.stroke();
+                    pen = points[points.length - 1];
+                    if (drawn === 1 && i < boxes.length - 1) { // 移到下一個視圖
+                        const k = phase(now, begin + TICK_MS.draw, begin + step);
+                        const from = at(box, lastPoint), to = at(boxes[i + 1], TICK_POINTS[0]);
+                        pen = [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+                    }
+                });
                 if (now >= total) return;
 
-                // 手從右下方進來，畫完再往右下方離開
-                const enter = 1 - phase(now, 0, TICK_MS.enter);
-                const leave = phase(now, TICK_MS.enter + TICK_MS.draw, total);
-                const away = Math.max(enter, leave);
-                const [x, y] = TICK_POINTS[last];
+                // 手從右下方進來，全部畫完再往右下方離開
+                const away = Math.max(1 - phase(now, 0, TICK_MS.enter), phase(now, drawEnd, total));
                 const { tip } = HAND_POSES.pen.pen;
+                const scale = Math.max(boxes[0].size, 90) / 150;
                 ctx.save();
                 ctx.globalAlpha = 1 - away;
-                ctx.translate(x + away * 0.5, y + away * 0.4);
+                ctx.translate(pen[0] + away * 50, pen[1] + away * 40);
                 ctx.rotate(-0.5);
-                const scale = 1 / 150;
                 ctx.scale(scale, scale);
                 ctx.translate(-tip[0], -tip[1]);
                 paintHand(ctx, HAND_POSES.pen, 1);
@@ -1122,6 +1143,7 @@
             if (!c.result) return;
             hideTick();
             c.result = null;
+            c.shown = null;
             c.message = mode === 'draw' ? '改好了再對一次答案。' : '調整好了再對一次答案。';
             updateChallengeBar();
             drawChallengeViews();
@@ -1139,7 +1161,12 @@
             document.getElementById('challenge-title').textContent = `第 ${c.number} 題・已答對 ${c.solved} 題`;
             document.getElementById('challenge-message').textContent = c.message;
             document.getElementById('btn-check').textContent = c.result === 'right' ? '下一題' : '對答案';
-            document.getElementById('btn-skip').style.display = c.result === 'right' ? 'none' : '';
+            const isRight = c.result === 'right', isBrowsing = c.shown != null;
+            const show = (id, visible) => { document.getElementById(id).style.display = visible ? '' : 'none'; };
+            show('btn-skip', !isRight);
+            show('btn-solutions', isRight && mode === 'build' && !isBrowsing && c.solutions.length > 1);
+            show('btn-solution-prev', isBrowsing);
+            show('btn-solution-next', isBrowsing);
         }
 
         function drawChallengeViews() {
@@ -1172,12 +1199,15 @@
                     const isWrong = mode === 'draw' && !!c.result && shown[row][col] !== c.answer[name][row][col];
                     cell.className = `grid-cell${mode === 'draw' ? ' paint-cell' : ''}${isWrong ? ' wrong' : ''}`;
                     cell.style.backgroundColor = shown[row][col] ? currentColor : '';
-                    cell.textContent = isWrong ? '✕' : '';
+                    // 看堆法時，在上視圖標出每一格的層數
+                    const layers = c.shown != null && name === 'top' && shown[row][col] ? heightMap[col][row] : '';
+                    cell.textContent = isWrong ? '✕' : layers;
                     if (mode === 'draw') cell.setAttribute('aria-pressed', String(shown[row][col]));
                 });
                 const badge = document.getElementById(`badge-${name}`);
                 const ok = c.result && sameGrid(mode === 'draw' ? c.paint[name] : current[name], c.answer[name]);
-                badge.textContent = !c.result ? '' : ok ? ' ✓' : ' ✕';
+                // 整題答對時由手畫紅勾，不再重複小勾
+                badge.textContent = !c.result || c.result === 'right' ? '' : ok ? ' ✓' : ' ✕';
                 badge.className = `view-badge ${ok ? 'right' : 'wrong'}`;
                 badge.setAttribute('aria-label', !c.result ? '' : ok ? '正確' : '不正確');
             });
@@ -1240,10 +1270,13 @@
             const wrong = ['top', 'front', 'right'].filter(name => !sameGrid(now[name], c.answer[name]));
             c.result = wrong.length ? 'wrong' : 'right';
             if (!wrong.length) {
-                const used = heightMap.flat().reduce((a, b) => a + b, 0);
-                const all = solutionSizes(c.answer);
-                c.message = `三個視圖都符合！你用了 ${used} 塊。` + (Math.min(...all) < used ? '能不能用更少的積木，堆出一樣的三視圖？'
-                    : all.length > 1 ? '同樣的三視圖還有別的堆法，找找看？' : '這組三視圖只有這一種堆法。');
+                const used = blocksIn(heightMap);
+                c.solutions = solutionsOf(c.answer);
+                c.mine = JSON.stringify(heightMap);
+                const count = c.solutions.length, least = blocksIn(c.solutions[0]);
+                c.message = count === 1 ? `三個視圖都符合！你用了 ${used} 塊，這組三視圖只有這一種堆法。`
+                    : `三個視圖都符合！共有 ${count} 種堆法，最少 ${least} 塊，`
+                        + (used > least ? `你用了 ${used} 塊。想想看，哪些可以拿掉？` : '你用的就是最少。想想看，哪裡還能加？');
                 return;
             }
             const name = wrong[0];
@@ -1254,23 +1287,41 @@
                 + (name === 'right' ? '（從右邊看，左手邊是立體的前面。）' : '');
         }
 
-        // 所有符合這組三視圖的堆法各用幾塊
-        function solutionSizes(answer) {
+        const blocksIn = map => map.flat().reduce((a, b) => a + b, 0);
+
+        // 所有符合這組三視圖的堆法，用最少塊的排在前面
+        function solutionsOf(answer) {
             const spots = [];
-            for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) if (answer.top[z][x]) spots.push([x, z]);
-            const map = emptyMap(), sizes = [];
-            const place = (i, total) => {
+            for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) if (answer.top[z][x]) spots.push([x, z]);
+            const map = emptyMap(), found = [];
+            const place = i => {
                 if (i === spots.length) {
                     const v = viewsOf(map);
-                    if (sameGrid(v.front, answer.front) && sameGrid(v.right, answer.right)) sizes.push(total);
+                    if (sameGrid(v.front, answer.front) && sameGrid(v.right, answer.right)) found.push(map.map(column => [...column]));
                     return;
                 }
                 const [x, z] = spots[i];
-                for (let h = 1; h <= maxStackHeight; h++) { map[x][z] = h; place(i + 1, total + h); }
+                for (let h = 1; h <= maxStackHeight; h++) { map[x][z] = h; place(i + 1); }
                 map[x][z] = 0;
             };
-            place(0, 0);
-            return sizes;
+            place(0);
+            return found.sort((a, b) => blocksIn(a) - blocksIn(b));
+        }
+
+        function showSolution(index) {
+            const c = challenges.build, count = c.solutions.length;
+            finishHandAnimation();
+            hideTick();
+            c.shown = (index + count) % count;
+            const map = c.solutions[c.shown];
+            heightMap = map.map(column => [...column]);
+            const notes = [];
+            if (blocksIn(map) === blocksIn(c.solutions[0])) notes.push('最少');
+            if (JSON.stringify(map) === c.mine) notes.push('你的堆法');
+            c.message = `第 ${c.shown + 1} 種（共 ${count} 種）：用 ${blocksIn(map)} 塊${notes.length ? `，${notes.join('、')}` : ''}。上視圖的數字是每格的層數。`;
+            updateBuilderGridVisuals();
+            regenerateAllBlocks();
+            updateChallengeBar();
         }
 
         // 對答案前只能小幅轉動，不能直接轉到正面看答案
@@ -1285,6 +1336,11 @@
             controls.minAzimuthAngle = rad(22); controls.maxAzimuthAngle = rad(68);
             controls.minPolarAngle = rad(35); controls.maxPolarAngle = rad(68);
         }
+
+        // 版面大小改變時，紅勾跟著視圖移動
+        new ResizeObserver(() => {
+            if (tickCanvas.classList.contains('show') && tickLayout !== viewsLayout()) showTick(false);
+        }).observe(viewsList);
 
         // --- Event Handlers & Animation Loop ---
         function onViewerResize() {
