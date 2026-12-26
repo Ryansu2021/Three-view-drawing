@@ -95,35 +95,95 @@
             font-weight: bold;
         }
         .btn-camera[aria-pressed="true"] { background-color: #4b5563; color: #fff; }
+        .btn-camera:disabled { opacity: 0.4; cursor: not-allowed; }
+        /* 模式切換與挑戰列 */
+        .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; max-width: 640px; margin: 0.75rem auto 0; border-radius: 0.75rem; background-color: #d1d5db; }
+        .mode-tab { min-height: 44px; padding: 4px; border-radius: 0.5rem; font-weight: bold; line-height: 1.25; color: #374151; }
+        .mode-tab[aria-pressed="true"] { background-color: #fff; color: #111827; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+        .mode-tab span { display: inline-block; }
+        #challenge-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 1rem; background-color: #fff; border-left: 6px solid #4b5563; border-radius: 0.5rem; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+        #challenge-bar[data-result="right"] { border-left-color: #15803d; }
+        #challenge-bar[data-result="wrong"] { border-left-color: #b91c1c; }
+        #challenge-text { flex: 1; min-width: 0; }
+        #challenge-title { font-size: 0.875rem; font-weight: bold; color: #4b5563; }
+        #challenge-message { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+        .btn-challenge { min-height: 44px; padding: 0 16px; border-radius: 0.5rem; border: 2px solid #4b5563; font-weight: bold; white-space: nowrap; background-color: #fff; color: #374151; }
+        .btn-challenge.primary { background-color: #1f2937; border-color: #1f2937; color: #fff; }
+        [data-mode="free"] #challenge-bar { display: none; }
+        body:not([data-mode="free"]) .free-only { display: none; }
+        [data-mode="draw"] #builder-card { display: none; }
+        .paint-cell { cursor: pointer; padding: 0; background-color: transparent; }
+        .paint-cell:hover { outline: 2px solid #6b7280; outline-offset: -2px; }
+        .grid-cell { display: flex; align-items: center; justify-content: center; font-weight: 900; line-height: 1; }
+        .grid-cell.wrong { border: 3px solid #b91c1c; color: #991b1b; font-size: calc(var(--cell) * 0.55); }
+        .view-badge { font-weight: 900; }
+        .view-badge.right { color: #15803d; }
+        .view-badge.wrong { color: #b91c1c; }
+        [data-mode="draw"] #views-list { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 12px 8px; }
+        @media (min-width: 768px) {
+            [data-mode="draw"] #views-card { width: 42%; padding: 16px; }
+            [data-mode="draw"] #viewer-card { width: 58%; }
+            [data-mode="build"] #views-list { gap: 16px; }
+            [data-mode="build"] .view-grid { --cell: 32px; }
+        }
+        @media (min-width: 1024px) {
+            [data-mode="draw"] .view-grid { --cell: 44px; }
+            [data-mode="draw"] #views-list { gap: 16px 20px; }
+        }
         /* 手機：三個視圖縮小並排，建造格縮小，讓立體圖和建造格同時看得到 */
         @media (max-width: 767px) {
             .view-grid { --cell: clamp(22px, calc((100vw - 110px) / 9), 40px); }
             .builder-grid { max-width: 210px; }
+            [data-mode="draw"] .view-grid { --cell: clamp(34px, calc((100vw - 90px) / 6), 44px); }
+            [data-mode="draw"] #views-card { order: 2; }
+            [data-mode="build"] #views-card { order: 0; }
+            #challenge-bar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin-bottom: 0.75rem; }
+            #challenge-text { flex-basis: 100%; }
+            #challenge-message { font-size: 1rem; }
+            .btn-challenge { flex: 1; }
+            body:not([data-mode="free"]) :is(#views-card, #builder-card) > h2 { display: none; }
+            [data-mode="build"] #views-list h3 { font-size: 1rem; margin-bottom: 0.25rem; }
+            [data-mode="build"] #views-card { padding: 10px; }
+            [data-mode="build"] #viewer-3d { min-height: 220px; }
         }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800">
+<body class="bg-gray-100 text-gray-800" data-mode="free">
 
     <div id="main-container" class="container mx-auto p-4 lg:p-6 min-h-screen flex flex-col">
         <header class="text-center mb-4 md:mb-6 flex-shrink-0">
             <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">互動式三視圖學習工具</h1>
-            <p class="mt-1 md:mt-2 text-sm md:text-lg text-gray-600">點擊建造格堆疊方塊，觀察立體模型和三視圖的變化。</p>
+            <p class="free-only mt-1 md:mt-2 text-sm md:text-lg text-gray-600">點擊建造格堆疊方塊，觀察立體模型和三視圖的變化。</p>
+            <div class="mode-tabs" role="group" aria-label="選擇模式">
+                <button type="button" class="mode-tab" data-mode-target="free" aria-pressed="true">自由堆疊</button>
+                <button type="button" class="mode-tab" data-mode-target="draw" aria-pressed="false"><span>看立體</span><span>畫三視圖</span></button>
+                <button type="button" class="mode-tab" data-mode-target="build" aria-pressed="false"><span>看三視圖</span><span>堆積木</span></button>
+            </div>
         </header>
+
+        <div id="challenge-bar">
+            <div id="challenge-text">
+                <div id="challenge-title"></div>
+                <div id="challenge-message" role="status"></div>
+            </div>
+            <button type="button" id="btn-skip" class="btn-challenge">換一題</button>
+            <button type="button" id="btn-check" class="btn-challenge primary">對答案</button>
+        </div>
 
         <div class="flex-grow flex flex-col md:flex-row gap-4 md:gap-6">
             
             <!-- Left Column: 2D Views -->
-            <div class="w-full md:w-1/4 bg-white rounded-lg shadow-lg p-4 md:p-6 order-3 md:order-1">
+            <div id="views-card" class="w-full md:w-1/4 bg-white rounded-lg shadow-lg p-4 md:p-6 order-3 md:order-1">
                 <h2 class="text-2xl font-bold text-center mb-3 md:mb-6">三視圖</h2>
-                <div class="flex flex-row md:flex-col items-center justify-around gap-2 md:gap-8">
-                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">前視圖</h3><div id="view-front" class="view-grid"></div></div>
-                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">上視圖</h3><div id="view-top" class="view-grid"></div></div>
-                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">右視圖</h3><div id="view-right" class="view-grid"></div></div>
+                <div id="views-list" class="flex flex-row md:flex-col items-center justify-around gap-2 md:gap-8">
+                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">前視圖<span id="badge-front" class="view-badge"></span></h3><div id="view-front" class="view-grid"></div></div>
+                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">上視圖<span id="badge-top" class="view-badge"></span></h3><div id="view-top" class="view-grid"></div></div>
+                    <div class="text-center"><h3 class="text-xl font-semibold mb-2">右視圖<span id="badge-right" class="view-badge"></span></h3><div id="view-right" class="view-grid"></div></div>
                 </div>
             </div>
 
             <!-- Middle Column: 3D Viewer -->
-            <div class="w-full md:w-1/2 bg-white rounded-lg shadow-lg p-3 md:p-4 flex flex-col order-1 md:order-2">
+            <div id="viewer-card" class="w-full md:w-1/2 bg-white rounded-lg shadow-lg p-3 md:p-4 flex flex-col order-1 md:order-2">
                 <div id="camera-buttons" class="grid grid-cols-4 gap-2 mb-3" role="group" aria-label="從哪裡看">
                     <button type="button" class="btn-camera" data-view="iso" aria-pressed="true">立體</button>
                     <button type="button" class="btn-camera" data-view="front" aria-pressed="false">前面</button>
@@ -135,9 +195,9 @@
             </div>
 
             <!-- Right Column: Builder -->
-            <div class="w-full md:w-1/4 bg-white rounded-lg shadow-lg p-4 md:p-6 order-2 md:order-3 flex flex-col">
+            <div id="builder-card" class="w-full md:w-1/4 bg-white rounded-lg shadow-lg p-4 md:p-6 order-2 md:order-3 flex flex-col">
                 <h2 class="text-2xl font-bold text-center mb-3 md:mb-4">建造控制器</h2>
-                 <div class="p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-md text-sm mt-4 md:mt-0 md:mb-4 order-last md:order-none">
+                 <div class="free-only p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-md text-sm mt-4 md:mt-0 md:mb-4 order-last md:order-none">
                     <h4 class="font-bold">操作說明</h4>
                     <p class="mt-1">點擊下方任一格子，即可在該位置堆疊方塊（最多3層）。點擊滿3層的格子則會將該疊方塊全部清除。</p>
                 </div>
@@ -178,6 +238,7 @@
         const gridSize = 3;
         const maxStackHeight = 3;
         const halfGrid = (gridSize - 1) / 2;
+        let mode = 'free'; // free 自由堆疊、draw 看立體畫三視圖、build 看三視圖堆積木
         let currentStyle = 'solid';
         let currentColor = '#facc15'; // Default color
 
@@ -305,6 +366,7 @@
             
             document.getElementById('btn-clear-all').addEventListener('click', () => {
                  finishHandAnimation();
+                 if (mode === 'build') clearResult();
                  heightMap = [ [0,0,0], [0,0,0], [0,0,0] ];
                  updateBuilderGridVisuals();
                  regenerateAllBlocks();
@@ -333,10 +395,17 @@
                 });
             });
 
+            document.querySelectorAll('.mode-tab').forEach(tab => {
+                tab.addEventListener('click', () => setMode(tab.dataset.modeTarget));
+            });
+            document.getElementById('btn-check').addEventListener('click', onCheckButton);
+            document.getElementById('btn-skip').addEventListener('click', newQuestion);
+
             new ResizeObserver(onViewerResize).observe(viewer3D);
         }
 
         function handleBuilderClick(x, z) {
+            if (mode === 'build') clearResult();
             finishHandAnimation(); // 連續快點時，先讓上一塊直接就定位
             let currentHeight = heightMap[x][z];
             if (currentHeight < maxStackHeight) {
@@ -445,6 +514,7 @@
             controls.enableDamping = true;
             controls.enabled = false;
             userIsDragging = false;
+            releaseCameraLimits();
 
             const from = new THREE.Spherical().setFromVector3(camera.position);
             const to = VIEW_ANGLES[view];
@@ -471,6 +541,7 @@
             placeCamera(from.theta + turn * k, THREE.MathUtils.lerp(from.phi, to.phi, k), size / halfTan(fov), fov);
             if (t === 1) {
                 cameraTween = null;
+                applyCameraLimits();
                 controls.enabled = true;
             }
         }
@@ -765,6 +836,7 @@
         }
 
         function draw2DViews() {
+            if (mode !== 'free') { drawChallengeViews(); return; }
             drawProjection(frontViewDiv, 'front');
             drawProjection(topViewDiv, 'top');
             drawProjection(rightViewDiv, 'right');
@@ -807,6 +879,287 @@
             }
         }
         
+        // --- 挑戰模式 ---
+        // draw：看立體，畫三視圖　build：看三視圖，堆積木
+        const VIEWS = ['front', 'top', 'right'];
+        const VIEW_NAMES = { front: '前視圖', top: '上視圖', right: '右視圖' };
+        const ORDINALS = ['一', '二', '三'];
+        const viewDivs = { front: frontViewDiv, top: topViewDiv, right: rightViewDiv };
+        const emptyMap = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        const emptyGrid = () => [[false, false, false], [false, false, false], [false, false, false]];
+        const sameGrid = (a, b) => a.every((row, i) => row.every((v, j) => v === b[i][j]));
+
+        const savedMaps = { free: emptyMap(), draw: emptyMap(), build: emptyMap() };
+        const challenges = { // result：null 尚未對答案、'right'、'wrong'
+            draw: { number: 0, solved: 0, counted: false, answer: null, paint: null, result: null, message: '', unlocked: false },
+            build: { number: 0, solved: 0, counted: false, answer: null, map: null, result: null, message: '', unlocked: true }
+        };
+
+        // 由每格高度求視圖；[列][行]，列由上到下、行由左到右
+        function viewsOf(map) {
+            const front = emptyGrid(), top = emptyGrid(), right = emptyGrid();
+            for (let r = 0; r < gridSize; r++) for (let c = 0; c < gridSize; c++) {
+                const level = gridSize - r;
+                front[r][c] = Math.max(...map[c]) >= level;
+                top[r][c] = map[c][r] > 0;
+                right[r][c] = Math.max(...map.map(column => column[gridSize - 1 - c])) >= level;
+            }
+            return { front, top, right };
+        }
+
+        // 從預設角度看，每一格的頂面（或地板）都要露出一部分，題目才不會有看不到的積木
+        function isReadable(map) {
+            const eye = 7.5, samples = 5;
+            const solidAt = (x, y, z) => {
+                const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+                return i >= 0 && i < 3 && k >= 0 && k < 3 && j >= 0 && j < map[i][k];
+            };
+            for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) {
+                let seen = 0;
+                for (let a = 0; a < samples; a++) for (let b = 0; b < samples; b++) {
+                    const p = [x + (a + 0.5) / samples, map[x][z] + 0.01, z + (b + 0.5) / samples];
+                    let clear = true;
+                    for (let t = 0.004; t < 0.6 && clear; t += 0.004) {
+                        clear = !solidAt(p[0] + (eye + 1.5 - p[0]) * t, p[1] + (eye + 1.5 - p[1]) * t, p[2] + (eye + 1.5 - p[2]) * t);
+                    }
+                    if (clear) seen++;
+                }
+                if (seen < samples * samples * 0.3) return false;
+            }
+            return true;
+        }
+
+        function makeQuestion(type, number, previous) {
+            const level = number <= 2 ? { cells: [3, 4], max: 2 } : number <= 5 ? { cells: [4, 6], max: 3 } : { cells: [5, 8], max: 3 };
+            const randomInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+            for (;;) {
+                const map = emptyMap();
+                const spots = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5).slice(0, randomInt(...level.cells));
+                spots.forEach(i => { map[i % 3][Math.floor(i / 3)] = randomInt(1, level.max); });
+                const v = viewsOf(map);
+                if (!v.front[gridSize - level.max].some(Boolean)) continue;            // 要用到這一關的最高層
+                if (sameGrid(v.right, v.right.map(row => [...row].reverse()))) continue; // 右視圖左右對稱就看不出方向搞反
+                if (previous && VIEWS.every(name => sameGrid(v[name], previous[name]))) continue;
+                if (type === 'draw' && !isReadable(map)) continue;
+                return map;
+            }
+        }
+
+        function setMode(next) {
+            if (next === mode) return;
+            finishHandAnimation();
+            savedMaps[mode] = heightMap;
+            mode = next;
+            document.body.dataset.mode = mode;
+            document.querySelectorAll('.mode-tab').forEach(tab => {
+                tab.setAttribute('aria-pressed', String(tab.dataset.modeTarget === mode));
+            });
+            VIEWS.forEach(name => { viewDivs[name].innerHTML = ''; });
+            if (mode === 'draw') setStyle('solid');
+            if (mode !== 'free' && challenges[mode].number === 0) { newQuestion(); return; }
+            heightMap = savedMaps[mode];
+            showCurrent();
+        }
+
+        function newQuestion() {
+            finishHandAnimation();
+            const c = challenges[mode];
+            c.number++;
+            const map = makeQuestion(mode, c.number, c.answer);
+            c.answer = viewsOf(map);
+            c.result = null;
+            c.counted = false;
+            if (mode === 'draw') {
+                c.map = map;
+                c.paint = { front: emptyGrid(), top: emptyGrid(), right: emptyGrid() };
+                c.unlocked = false;
+                heightMap = map;
+                c.message = '從前面、上面、右邊看，各會看到什麼？在格子上塗出來。';
+            } else {
+                heightMap = emptyMap();
+                c.message = '堆出一組積木，讓三個視圖都和題目一樣。';
+            }
+            showCurrent();
+        }
+
+        function showCurrent() {
+            updateBuilderGridVisuals();
+            regenerateAllBlocks();
+            VIEWS.forEach(name => {
+                if (mode === 'free') document.getElementById(`badge-${name}`).textContent = '';
+            });
+            updateChallengeBar();
+            goToView('iso');
+        }
+
+        // 學生改了答案，先收起上次的對錯標記
+        function clearResult() {
+            const c = challenges[mode];
+            if (!c.result) return;
+            c.result = null;
+            c.message = mode === 'draw' ? '改好了再對一次答案。' : '調整好了再對一次答案。';
+            updateChallengeBar();
+            drawChallengeViews();
+        }
+
+        function updateChallengeBar() {
+            const cameraLocked = mode === 'draw' && !challenges.draw.unlocked;
+            document.querySelectorAll('.btn-camera').forEach(btn => {
+                btn.disabled = cameraLocked && btn.dataset.view !== 'iso';
+                btn.title = btn.disabled ? '對答案後才能轉到這一面' : '';
+            });
+            if (mode === 'free') return;
+            const c = challenges[mode];
+            document.getElementById('challenge-bar').dataset.result = c.result || '';
+            document.getElementById('challenge-title').textContent = `第 ${c.number} 題・已答對 ${c.solved} 題`;
+            document.getElementById('challenge-message').textContent = c.message;
+            document.getElementById('btn-check').textContent = c.result === 'right' ? '下一題' : '對答案';
+            document.getElementById('btn-skip').style.display = c.result === 'right' ? 'none' : '';
+        }
+
+        function drawChallengeViews() {
+            const c = challenges[mode];
+            const current = mode === 'build' && c.result ? viewsOf(heightMap) : null;
+            VIEWS.forEach(name => {
+                const div = viewDivs[name];
+                if (div.children.length !== 9 || div.dataset.kind !== mode) {
+                    div.innerHTML = '';
+                    div.dataset.kind = mode;
+                    for (let i = 0; i < 9; i++) {
+                        const row = Math.floor(i / 3), col = i % 3;
+                        const cell = document.createElement(mode === 'draw' ? 'button' : 'div');
+                        if (mode === 'draw') {
+                            cell.type = 'button';
+                            cell.setAttribute('aria-label', `${VIEW_NAMES[name]}，由上往下第${ORDINALS[row]}列，由左往右第${ORDINALS[col]}行`);
+                            cell.addEventListener('click', () => {
+                                const paint = challenges.draw.paint[name];
+                                paint[row][col] = !paint[row][col];
+                                clearResult();
+                                drawChallengeViews();
+                            });
+                        }
+                        div.appendChild(cell);
+                    }
+                }
+                const shown = mode === 'draw' ? c.paint[name] : c.answer[name];
+                [...div.children].forEach((cell, i) => {
+                    const row = Math.floor(i / 3), col = i % 3;
+                    const isWrong = mode === 'draw' && !!c.result && shown[row][col] !== c.answer[name][row][col];
+                    cell.className = `grid-cell${mode === 'draw' ? ' paint-cell' : ''}${isWrong ? ' wrong' : ''}`;
+                    cell.style.backgroundColor = shown[row][col] ? currentColor : '';
+                    cell.textContent = isWrong ? '✕' : '';
+                    if (mode === 'draw') cell.setAttribute('aria-pressed', String(shown[row][col]));
+                });
+                const badge = document.getElementById(`badge-${name}`);
+                const ok = c.result && sameGrid(mode === 'draw' ? c.paint[name] : current[name], c.answer[name]);
+                badge.textContent = !c.result ? '' : ok ? ' ✓' : ' ✕';
+                badge.className = `view-badge ${ok ? 'right' : 'wrong'}`;
+                badge.setAttribute('aria-label', !c.result ? '' : ok ? '正確' : '不正確');
+            });
+        }
+
+        function onCheckButton() {
+            const c = challenges[mode];
+            if (c.result === 'right') { newQuestion(); return; }
+            finishHandAnimation();
+            if (mode === 'draw') checkDrawing(c); else checkBuilding(c);
+            if (c.result === 'right' && !c.counted) { c.counted = true; c.solved++; }
+            updateChallengeBar();
+            applyCameraLimits();
+            drawChallengeViews();
+        }
+
+        function checkDrawing(c) {
+            const blank = VIEWS.filter(name => !c.paint[name].flat().some(Boolean));
+            if (blank.length) {
+                c.message = `${blank.map(name => VIEW_NAMES[name]).join('、')}還沒畫。三個視圖都畫了再對答案。`;
+                return;
+            }
+            c.unlocked = true;
+            const wrong = VIEWS.filter(name => !sameGrid(c.paint[name], c.answer[name]));
+            c.result = wrong.length ? 'wrong' : 'right';
+            c.message = wrong.length ? drawingHint(wrong[0], c) : '三個視圖都正確！按「前面」「上面」「右邊」轉過去驗證看看。';
+        }
+
+        // 依常見的錯誤想法提問，一次只談一個視圖
+        function drawingHint(name, c) {
+            const paint = c.paint[name], answer = c.answer[name], map = c.map;
+            const other = VIEWS.find(v => v !== name && sameGrid(paint, c.answer[v]));
+            const nearestOnly = heights => sameGrid(paint, [3, 2, 1].map(level => heights.map(h => h >= level)));
+            if (name === 'front') {
+                if (sameGrid(paint, answer.map(row => [...row].reverse()))) return '前視圖：站在前面看，左手邊是幾號的位置？';
+                if (nearestOnly(map.map(column => column[2]))) return '前視圖：後排比較高的積木，從前面看得到嗎？';
+            }
+            if (name === 'right') {
+                if (sameGrid(paint, answer.map(row => [...row].reverse()))) return '右視圖：站到右邊看，你的左手邊是立體的前面還是後面？';
+                if (nearestOnly([map[2][2], map[2][1], map[2][0]])) return '右視圖：離你比較遠、但比較高的積木，從右邊看得到嗎？';
+            }
+            if (name === 'top') {
+                if (sameGrid(paint, [...answer].reverse())) return '上視圖：靠近「前視」的那一排，應該畫在上面還是下面？';
+                const turned = answer.map((row, i) => row.map((v, j) => answer[2 - j][i]));
+                const turnedBack = answer.map((row, i) => row.map((v, j) => answer[j][2 - i]));
+                if (sameGrid(paint, turned) || sameGrid(paint, turnedBack)) return '上視圖：你是站在正前方往下看，還是站在旁邊往下看？';
+            }
+            if (other) return `${VIEW_NAMES[name]}：想一想，你畫的是從哪個方向看到的樣子？`;
+            if (name === 'top') return '上視圖：從上面往下看，哪幾號的位置有積木？看標 ✕ 的格子。';
+            return `${VIEW_NAMES[name]}：從${name === 'front' ? '前面' : '右邊'}看，每一行最高有幾層？看標 ✕ 的格子。`;
+        }
+
+        function checkBuilding(c) {
+            if (!heightMap.flat().some(Boolean)) {
+                c.message = '還沒有積木。先點建造格堆堆看，再對答案。';
+                return;
+            }
+            const now = viewsOf(heightMap);
+            const wrong = ['top', 'front', 'right'].filter(name => !sameGrid(now[name], c.answer[name]));
+            c.result = wrong.length ? 'wrong' : 'right';
+            if (!wrong.length) {
+                const used = heightMap.flat().reduce((a, b) => a + b, 0);
+                const all = solutionSizes(c.answer);
+                c.message = `三個視圖都符合！你用了 ${used} 塊。` + (Math.min(...all) < used ? '能不能用更少的積木，堆出一樣的三視圖？'
+                    : all.length > 1 ? '同樣的三視圖還有別的堆法，找找看？' : '這組三視圖只有這一種堆法。');
+                return;
+            }
+            const name = wrong[0];
+            if (name === 'top') { c.message = '先看上視圖：哪些位置要有積木，哪些要空著？'; return; }
+            const heightOf = (grid, col) => grid.filter(row => row[col]).length;
+            const col = [0, 1, 2].find(i => heightOf(now[name], i) !== heightOf(c.answer[name], i));
+            c.message = `先看${VIEW_NAMES[name]}：由左往右第${ORDINALS[col]}行，題目最高幾層？你堆的最高幾層？`
+                + (name === 'right' ? '（從右邊看，左手邊是立體的前面。）' : '');
+        }
+
+        // 所有符合這組三視圖的堆法各用幾塊
+        function solutionSizes(answer) {
+            const spots = [];
+            for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) if (answer.top[z][x]) spots.push([x, z]);
+            const map = emptyMap(), sizes = [];
+            const place = (i, total) => {
+                if (i === spots.length) {
+                    const v = viewsOf(map);
+                    if (sameGrid(v.front, answer.front) && sameGrid(v.right, answer.right)) sizes.push(total);
+                    return;
+                }
+                const [x, z] = spots[i];
+                for (let h = 1; h <= maxStackHeight; h++) { map[x][z] = h; place(i + 1, total + h); }
+                map[x][z] = 0;
+            };
+            place(0, 0);
+            return sizes;
+        }
+
+        // 對答案前只能小幅轉動，不能直接轉到正面看答案
+        function releaseCameraLimits() {
+            controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
+            controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+        }
+        function applyCameraLimits() {
+            releaseCameraLimits();
+            if (mode !== 'draw' || challenges.draw.unlocked) return;
+            const rad = THREE.MathUtils.degToRad;
+            controls.minAzimuthAngle = rad(22); controls.maxAzimuthAngle = rad(68);
+            controls.minPolarAngle = rad(35); controls.maxPolarAngle = rad(68);
+        }
+
         // --- Event Handlers & Animation Loop ---
         function onViewerResize() {
             const width = viewer3D.clientWidth, height = viewer3D.clientHeight;
