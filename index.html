@@ -3753,92 +3753,201 @@ void main() {
         #board h1 { font-size: 1.5rem; font-weight: bold; }
         #board-message { font-weight: bold; color: #991b1b; }
         #board-message:empty { display: none; }
-        .board-top { padding: 8px 16px 0; }
-        .board-home { max-width: 880px; margin: 8px auto 32px; padding: 24px; border-radius: 0.75rem; background-color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
-        .board-home fieldset { margin: 14px 0; }
-        .board-home :is(legend, label) { font-weight: bold; }
-        .board-home .choice { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: normal; }
-        .board-home .choice input { width: 20px; height: 20px; flex: none; }
-        .set-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: end; gap: 12px; }
-        #set-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
-        #set-preview figure { padding: 8px; border: 1px solid #d1d5db; border-radius: 0.5rem; }
-        #set-preview .figure { display: grid; min-height: 130px; place-items: center; }
-        #set-preview figcaption { font-size: 0.875rem; font-weight: bold; }
-        .session-list li { margin-bottom: 8px; }
-        .session-list button { max-width: 100%; padding: 8px 16px; white-space: normal; text-align: left; }
-        .account { margin-top: 20px; font-size: 0.9375rem; }
-        .board-live { display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 52px); padding: 0 16px 12px; }
-        .board-live header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+        #board-page { height: 100%; }
+        .board-home { max-width: 1100px; margin: 0 auto; padding: 16px 20px; }
+        .board-home header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
+        .board-home header p { flex: 1 1 100%; }
+        #session-form { display: grid; gap: 12px; }
+        .board-panel { padding: 14px 16px; border-radius: 0.75rem; background-color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+        .board-panel :is(legend, label) { font-weight: bold; }
+        .board-panel fieldset { margin: 8px 0; }
+        .board-panel .choice { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: normal; line-height: 1.3; }
+        .board-panel .choice input { width: 20px; height: 20px; flex: none; }
+        .board-panel .dialog-actions { margin-top: 12px; }
+        .set-fields { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 8px 12px; }
+        .set-fields button { grid-column: 1 / -1; }
+        .reopen { display: flex; align-items: end; gap: 8px; }
+        .reopen label { flex: 1; min-width: 0; }
+        .account { display: flex; align-items: center; gap: 10px; font-size: 0.9375rem; }
+        .btn-small { min-height: 44px; }
+        /* 卡片格：程式依可用空間算欄數和字級，讓整頁不用捲動 */
+        .fit-grid { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, calc(var(--w) * 1.12em))); grid-auto-rows: calc(var(--h) * 1em - 0.6em); align-content: start; gap: 0.6em; font-size: calc(var(--scale, 1) * 16px); }
+        #set-preview figure { display: flex; flex-direction: column; min-width: 0; padding: 0.4em; border: 1px solid #d1d5db; border-radius: 0.5rem; }
+        #set-preview figcaption { font-size: 0.85em; font-weight: bold; white-space: nowrap; }
+        #set-preview .figure { display: grid; flex: 1; align-content: center; justify-items: center; }
+        #set-preview .solid { width: 7em; }
+        #set-preview .goal { font-size: 0.85em; line-height: 1.25; }
+        .board-live { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; }
+        .board-live header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
         .board-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
         .code { margin-right: 14px; font-size: 1.25rem; letter-spacing: 2px; }
         #board-state { font-weight: bold; color: #166534; }
         #board-state[data-live="false"] { color: #991b1b; }
-        #board-figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-        #board-figures div { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 0.5rem; background-color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-        #board-figures span { font-weight: bold; color: #4b5563; }
-        #board-figures strong { font-size: 1.5rem; line-height: 1.3; }
-        #board-figures small { color: #4b5563; }
-        .board-tabs { display: grid; grid-template-columns: 1fr 1fr; flex: none; gap: 4px; width: min(420px, 100%); padding: 4px; border-radius: 0.75rem; background-color: #d1d5db; }
-        #board-list { flex: 1; min-height: 0; overflow-y: auto; }
+        #board-figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        #board-figures div { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; padding: 6px 12px; border-radius: 0.5rem; background-color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+        #board-figures span { grid-column: 1 / -1; font-size: 0.9375rem; font-weight: bold; color: #4b5563; }
+        #board-figures strong { font-size: 1.3125rem; line-height: 1.3; }
+        #board-figures small { font-size: 0.8125rem; color: #4b5563; }
+        #board-nav { display: flex; gap: 10px; }
+        .board-tabs { display: grid; grid-template-columns: auto auto; flex: none; gap: 4px; padding: 4px; border-radius: 0.75rem; background-color: #d1d5db; }
+        .board-tabs .mode-tab { padding: 4px 12px; white-space: nowrap; }
+        #board-pages, .detail-pages { display: flex; flex: 1; min-width: 0; gap: 4px; }
+        .detail-pages { flex: none; }
+        .page-pill { display: flex; flex: 0 1 64px; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 44px; border: 2px solid #9ca3af; border-radius: 0.5rem; background-color: #fff; line-height: 1.15; white-space: nowrap; }
+        .page-pill.wide { flex: 0 0 auto; padding: 0 10px; }
+        .page-pill b { font-size: 1.0625rem; }
+        .page-pill small { font-size: 0.75rem; }
+        .page-pill[aria-pressed="true"] { border-color: #1f2937; background-color: #1f2937; color: #fff; }
+        #board-list { flex: 1; min-height: 0; }
         #board .empty { padding: 24px; text-align: center; color: #4b5563; }
-        .question-card { display: grid; grid-template-columns: 210px 1fr; gap: 20px; margin-bottom: 12px; padding: 16px; border-radius: 0.75rem; background-color: #fff; }
+        .question-card { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); gap: 18px; height: 100%; padding: 12px 16px; border-radius: 0.75rem; background-color: #fff; }
+        .question-side { display: flex; flex-direction: column; min-height: 0; }
+        .question-side .figure { display: flex; flex-direction: column; align-items: center; }
         .question-card h3 { font-size: 1.25rem; font-weight: bold; }
-        .question-card h4 { margin: 10px 0 4px; font-weight: bold; }
+        .question-card h4 { margin: 6px 0 2px; font-weight: bold; }
         .question-card .type { color: #4b5563; }
+        .question-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+        .works-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 48px; }
+        .pager { display: flex; align-items: center; gap: 8px; font-weight: bold; }
         .goal { margin-top: 4px; font-size: 0.9375rem; font-weight: bold; }
-        .solid { width: 130px; height: auto; }
-        .views { width: 100%; max-width: 210px; height: auto; }
+        .solid { width: 8.5em; height: auto; }
+        .question-side .solid { width: min(9.5rem, 21dvh); }
+        .work .figure .solid { width: 7em; }
+        .work .goal { font-size: 0.85em; line-height: 1.3; }
+        .works.is-wide .work.has-pair { display: grid; grid-template-columns: minmax(0, 1fr) 12.5em; grid-template-rows: auto 1fr auto; align-items: center; column-gap: 0.8em; }
+        .works.is-wide .has-pair > :is(h5, .seats, .goal) { grid-column: 1 / -1; }
+        .works.is-wide .has-pair .figure { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 12.5em; align-items: center; column-gap: 0.8em; }
+        .views { width: 100%; max-width: 13.5em; height: auto; }
         .solid text, .views text { font-size: 11px; font-weight: bold; text-anchor: middle; fill: #374151; }
-        .split { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 7px; }
+        .split { display: flex; flex: none; gap: 2px; height: 10px; overflow: hidden; border-radius: 5px; }
         .split i { min-width: 6px; }
         .split .right { background-color: #15803d; }
         .split .fixed { background-color: #86c79b; }
         .split .wrong { background-color: #b91c1c; }
         .split .none { background-color: #d1d5db; }
-        .outcome { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin-top: 8px; }
-        .outcome div { padding-left: 10px; border-left: 5px solid #d1d5db; }
+        .outcome { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 12px; margin-top: 6px; }
+        .outcome div { padding-left: 8px; border-left: 5px solid #d1d5db; }
         .outcome .right { border-color: #15803d; }
         .outcome .fixed { border-color: #86c79b; }
         .outcome .wrong { border-color: #b91c1c; }
         .outcome dt { font-weight: bold; }
-        .outcome dd { overflow-wrap: anywhere; color: #374151; }
-        .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-        .work { padding: 10px; border: 2px solid #d1d5db; border-radius: 0.5rem; }
+        .outcome dd { overflow-wrap: anywhere; color: #374151; font-size: 0.9375rem; line-height: 1.35; }
+        .works { flex: 1; min-height: 0; }
+        .work { display: flex; flex-direction: column; min-width: 0; padding: 0.5em 0.6em; border: 2px solid #d1d5db; border-radius: 0.5rem; background-color: #fff; text-align: left; line-height: 1.35; }
         .work.right { border-color: #15803d; }
         .work.wrong { border-color: #b91c1c; }
-        .work h5 { margin-bottom: 6px; font-weight: bold; }
+        .work h5 { margin-bottom: 0.25em; font-weight: bold; }
         .work.right h5 { color: #166534; }
         .work.wrong h5 { color: #991b1b; }
-        .work ul { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-        .work li { padding: 1px 8px; border-radius: 9999px; background-color: #e5e7eb; font-weight: bold; }
-        .work li small { margin-left: 4px; font-weight: normal; }
-        .built { display: flex; align-items: center; gap: 8px; }
-        .built .solid { width: 110px; }
-        .heights { display: grid; grid-template-columns: repeat(3, 24px); }
-        .heights b { display: grid; width: 24px; height: 24px; margin: 0 -1px -1px 0; place-items: center; border: 1px solid #6b7280; }
+        .work .seats { margin-top: auto; font-weight: bold; }
+        .work .seats small { font-size: 0.85em; font-weight: normal; }
+        .built { display: flex; align-items: center; gap: 0.5em; }
+        .built .solid { width: 7em; }
+        .heights { display: grid; grid-template-columns: repeat(3, 1.5em); }
+        .heights b { display: grid; width: 1.5em; height: 1.5em; margin: 0 -1px -1px 0; place-items: center; border: 1px solid #6b7280; }
         .heights b.on { background-color: #facc15; }
-        .student-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; padding: 4px; }
-        .student-card { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 12px; border: 2px solid #d1d5db; border-radius: 0.75rem; background-color: #fff; text-align: left; }
+        .student-page { display: flex; flex-direction: column; height: 100%; }
+        .student-cards { flex: 1; min-height: 0; }
+        .student-card { display: grid; grid-template-columns: auto 1fr; align-content: space-between; gap: 0 0.5em; min-width: 0; padding: 0.4em 0.6em; border: 2px solid #d1d5db; border-radius: 0.6em; background-color: #fff; text-align: left; line-height: 1.35; }
         .student-card.idle { border-style: dashed; border-color: #6b7280; }
-        .student-card.help { border-width: 5px; border-color: #b91c1c; }
+        .student-card.help { border-width: 4px; border-color: #b91c1c; }
+        .student-card > span { overflow: hidden; font-size: 0.875em; text-overflow: ellipsis; white-space: nowrap; }
         .student-card > span:nth-child(n+3) { grid-column: 1 / -1; }
-        .student-card .seat { font-size: 1.25rem; font-weight: bold; }
-        .student-card .rate { align-self: center; justify-self: end; font-weight: bold; }
-        .student-card .flags { display: flex; gap: 6px; min-height: 24px; }
-        .student-card .flags b { padding: 0 8px; border-radius: 4px; background-color: #1f2937; color: #fff; font-size: 0.875rem; line-height: 24px; }
-        .student-card .bar { height: 8px; overflow: hidden; border-radius: 4px; background-color: #e5e7eb; }
+        .student-card .seat { font-size: 1.125em; font-weight: bold; }
+        .student-card .flags { align-self: center; justify-self: end; }
+        .student-card .flags b { margin-left: 0.25em; padding: 0.1em 0.4em; border-radius: 4px; background-color: #1f2937; color: #fff; font-size: 0.92em; }
+        .student-card .bar { height: 0.5em; border-radius: 4px; background-color: #e5e7eb; }
         .student-card .bar i { display: block; height: 100%; background-color: #1d4ed8; }
         #detail-dialog.cover::backdrop { background: #1f2937; } /* 投影 QR code 時遮住看板上的答案 */
-        #detail-dialog { width: min(980px, calc(100vw - 24px)); }
-        .detail-item { padding: 12px 0; border-top: 1px solid #d1d5db; }
-        .big-code { margin: 8px 0; font-size: 3rem; font-weight: 900; letter-spacing: 6px; text-align: center; }
-        .invite-qr svg { width: min(320px, 70vw); height: auto; margin: 0 auto; }
+        #detail-dialog.wide[open] { display: flex; flex-direction: column; width: calc(100vw - 24px); max-width: 1500px; gap: 8px; }
+        #detail-dialog.wide h2 { margin: 0; }
+        .detail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+        .detail-head .dialog-actions { margin: 0; }
+        .detail-seats { overflow-wrap: anywhere; }
+        .big-code { margin: 4px 0; font-size: 3rem; line-height: 1.1; font-weight: 900; letter-spacing: 6px; text-align: center; }
+        .invite-qr svg { width: min(320px, 70vw, 42dvh); height: auto; margin: 0 auto; }
         .btn-challenge.danger { border-color: #b91c1c; color: #991b1b; }
-        @media (max-width: 767px) {
-            .board-live { height: auto; }
-            #board-list { overflow: visible; }
+        #share-result svg { width: min(220px, 60vw, 34dvh); }
+        #record-body { display: grid; gap: 8px; }
+        #record-body .record-item { margin: 0; }
+        @media (max-width: 699px), (max-height: 579px) {
             #board-figures { grid-template-columns: 1fr 1fr; }
-            .question-card { grid-template-columns: 1fr; }
+            #board-nav, #board-pages, .detail-pages { flex-wrap: wrap; }
+            .page-pill { flex: 0 0 52px; }
+            .question-card { grid-template-columns: 1fr; height: auto; }
+        }
+        /* 電腦和平板：整個畫面放進一頁，字級跟著螢幕大小縮放。手機維持直向捲動 */
+        @media (min-width: 700px) and (min-height: 580px) {
+            html { font-size: clamp(14px, min(1.25vw, 2.1vh), 30px); }
+            dialog { width: min(48rem, calc(100vw - 24px)); }
+            #record-dialog { width: min(68rem, calc(100vw - 24px)); }
+            #record-body { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 6px; line-height: 1.35; }
+            #record-dialog { padding: 14px 18px; }
+            #record-dialog :is(h2, .dialog-actions) { margin-block: 0 6px; }
+            #record-body > :is(h3, p) { grid-column: 1 / -1; margin: 4px 0 0; }
+            #board { height: 100dvh; overflow: clip; }
+            .board-live { height: 100%; }
+            .board-home { display: flex; flex-direction: column; max-width: none; height: 100%; }
+            #session-form { flex: 1; min-height: 0; grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr); }
+            #set-options { display: flex; flex-direction: column; min-height: 0; }
+            #set-options[hidden] { display: none; }
+            #set-preview { flex: 1; min-height: 0; margin-top: 10px; }
+            .set-fields { grid-template-columns: repeat(5, 1fr); }
+            .set-fields button { grid-column: auto; padding: 0 6px; }
+            #detail-dialog.wide[open] { height: calc(100dvh - 32px); }
+
+            #main-container { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; width: 100%; max-width: none; height: 100dvh; min-height: 0; padding: 10px 14px; overflow: clip; }
+            .board-on #main-container { display: none; }
+            [data-mode="free"] #main-container { grid-template-rows: auto minmax(0, 1fr); }
+            #main-container > header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr); align-items: center; gap: 6px 18px; margin: 0; }
+            #main-container h1 { font-size: 1.3125rem; line-height: 1.25; text-align: left; text-wrap: balance; }
+            #main-container > header > p { display: none; }
+            .mode-tabs { width: 100%; max-width: 62rem; margin: 0 auto; }
+            .class-row { justify-content: flex-end; gap: 4px 8px; margin: 0; }
+            #class-status { font-size: 0.8125rem; line-height: 1.3; text-align: right; text-wrap: balance; }
+            #challenge-bar { position: static; min-height: 5.9rem; margin: 0; padding: 6px 16px; }
+            #challenge-message { font-size: 1.0625rem; }
+            #work-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; min-height: 0; }
+            [data-mode="draw"] #work-area { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+            #work-area > :is(#views-card, #viewer-card, #builder-card) { width: auto; min-height: 0; padding: 10px 12px; }
+            #work-area h2 { margin-bottom: 6px; font-size: 1.1875rem; line-height: 1.3; }
+            #views-card { display: flex; flex-direction: column; order: 0; }
+            #viewer-card { order: 1; }
+            #builder-card { order: 2; }
+            #viewer-3d { min-height: 0; }
+            #views-list { flex: 1; min-height: 0; container-type: size; flex-direction: column; justify-content: space-evenly; gap: 0; }
+            #views-list h3 { margin-bottom: 4px; font-size: 1.0625rem; line-height: 1.4; }
+            #views-list .view-grid { --cell: max(16px, min(calc((100cqh - 6rem - 36px) / 9), calc((100cqw - 8px) / 3))); margin: 0 auto; }
+            [data-mode="draw"] #views-list { align-content: space-evenly; gap: 0 14px; }
+            [data-mode="draw"] #views-list .view-grid { --cell: max(16px, min(calc((100cqh - 4rem - 28px) / 6), calc((100cqw - 26px) / 6))); }
+            #builder-space { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; margin-bottom: 8px; }
+            #builder-grid { width: min(100cqw, 100cqh); max-width: none; margin: 0; gap: 6px; }
+            #builder-card > .free-only { order: 0; margin: 0 0 8px; padding: 6px 10px; line-height: 1.35; }
+            #builder-card > .free-only :is(h4, p) { display: inline; margin: 0; font-size: 0.8125rem; }
+            #builder-card > div:last-child { gap: 6px; }
+            #builder-card > div:last-child > div { gap: 2px; }
+            #builder-card .font-semibold { font-size: 0.9375rem; line-height: 1.3; }
+            #style-toggle button, #btn-clear-all { min-height: 44px; }
+            #style-toggle { padding: 2px; }
+            .color-swatch { width: 36px; height: 36px; }
+        }
+        /* 直放的平板：三視圖排成一列，下面是立體圖和建造格 */
+        @media (min-width: 700px) and (min-height: 580px) and (max-aspect-ratio: 1/1) {
+            html { font-size: clamp(14px, min(1.95vw, 1.55vh), 30px); }
+            #main-container > header { grid-template-columns: 1fr auto; }
+            #main-container .mode-tabs { grid-row: 2; grid-column: 1 / -1; max-width: none; }
+            #work-area { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 2fr); }
+            #views-card { grid-column: 1 / -1; }
+            #views-card > h2 { display: none; }
+            #views-list, [data-mode="draw"] #views-list { display: flex; flex-direction: row; align-items: center; justify-content: space-evenly; }
+            #views-list .view-grid, [data-mode="draw"] #views-list .view-grid { --cell: max(16px, min(calc((100cqh - 2rem - 10px) / 3), calc((100cqw - 40px) / 9))); }
+            [data-mode="draw"] #work-area { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); }
+            [data-mode="draw"] #views-card { order: 2; }
+            #session-form { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+            .question-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+            .question-side { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 0 16px; }
+            .question-side .solid { width: 9rem; }
+            #board-figures small { grid-column: 1 / -1; }
         }
     </style>
 </head>
@@ -3863,9 +3972,8 @@ void main() {
 
         <div id="challenge-bar">
             <div id="challenge-text">
-                <div id="challenge-title"><span id="challenge-name"></span><span id="challenge-count"></span><span id="level"></span><button type="button" id="btn-record" class="btn-small">我的紀錄</button></div>
+                <div id="challenge-title"><span id="challenge-name"></span><span id="challenge-count"></span><span id="level"></span><strong id="adjust-count"></strong><button type="button" id="btn-record" class="btn-small">我的紀錄</button></div>
                 <div id="challenge-message" role="status"></div>
-                <strong id="adjust-count"></strong>
             </div>
             <button type="button" id="btn-skip" class="btn-challenge">換一題</button>
             <button type="button" class="btn-challenge btn-sure" data-sure="2">很確定</button>
@@ -3877,7 +3985,7 @@ void main() {
             <button type="button" id="btn-check" class="btn-challenge primary">對答案</button>
         </div>
 
-        <div class="flex-grow flex flex-col md:flex-row gap-4 md:gap-6">
+        <div id="work-area" class="flex-grow flex flex-col md:flex-row gap-4 md:gap-6">
             
             <!-- Left Column: 2D Views -->
             <div id="views-card" class="w-full md:w-1/4 bg-white rounded-lg shadow-lg p-4 md:p-6 order-3 md:order-1">
@@ -3908,7 +4016,7 @@ void main() {
                     <h4 class="font-bold">操作說明</h4>
                     <p class="mt-1">點擊下方任一格子，即可在該位置堆疊方塊（最多3層）。點擊滿3層的格子則會將該疊方塊全部清除。</p>
                 </div>
-                <div id="builder-grid" class="builder-grid mx-auto mb-4 md:mb-6"></div>
+                <div id="builder-space"><div id="builder-grid" class="builder-grid mx-auto mb-4 md:mb-6"></div></div>
                 <div class="flex flex-col gap-4">
                     <div class="flex flex-col gap-2">
                          <span class="font-semibold text-lg">模型樣式</span>
@@ -3977,7 +4085,6 @@ void main() {
     </dialog>
 
     <main id="board">
-        <div class="board-top"><button type="button" class="btn-small" data-act="exit">回練習畫面</button></div>
         <div id="board-page"></div>
     </main>
     <dialog id="detail-dialog" aria-labelledby="detail-heading"></dialog>
@@ -4953,7 +5060,10 @@ void main() {
             clear.textContent = '換人用，清除紀錄';
             clear.dataset.armed = '';
             clear.style.display = records.length ? '' : 'none';
-            document.getElementById('record-dialog').showModal();
+            const dialog = document.getElementById('record-dialog');
+            body.style.zoom = 1;
+            dialog.showModal();
+            for (let zoom = 0.95; fitsOnePage.matches && zoom >= 0.6 && dialog.scrollHeight > dialog.clientHeight + 1; zoom -= 0.05) body.style.zoom = zoom;
         }
 
         function clearRecords(event) {
@@ -5540,7 +5650,8 @@ void main() {
             const status = document.getElementById('class-status');
             status.dataset.state = classState;
             status.textContent = klass ? `課堂 ${klass.code}・${klass.seat} 號：${text}` : '';
-            document.getElementById('btn-join').textContent = klass ? '更換或離開課堂' : '加入課堂';
+            document.getElementById('btn-join').textContent = klass ? '更換課堂' : '加入課堂';
+            document.getElementById('btn-teacher').hidden = !!klass; // 學生的裝置不需要看板入口
         }
 
         function reportBody(Store, uid) {
@@ -5685,7 +5796,7 @@ void main() {
         // --- 老師看板 ---
         const board = {
             link: null, user: null, session: null, students: [], demo: false, stop: null, live: true, seenAt: 0,
-            tab: 'questions', draft: null, extras: 12, timer: 0
+            tab: 'questions', draft: null, timer: 0, page: 'a1', works: 0, cards: 0, detail: null
         };
         const boardEl = document.getElementById('board');
         const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
@@ -5814,7 +5925,44 @@ void main() {
             ];
         }
 
-        const seatList = seats => seats.map(({ seat, note }) => `<li>${seat} 號${note ? `<small>${note}</small>` : ''}</li>`).join('');
+        // 依容器大小算出欄數與字級；放不下時分頁。w、h 是一張卡片的大小（em，含間距）
+        const fitsOnePage = window.matchMedia('(min-width: 700px) and (min-height: 580px)');
+
+        function fitGrid(el, count, w, h, { min = 0.8, max = 1.6 } = {}) {
+            const width = el.clientWidth + 9, height = el.clientHeight + 9, unit = 16;
+            let best = { cols: 1, scale: 0, size: count };
+            for (let cols = 1; cols <= Math.max(1, count); cols++) {
+                const scale = Math.min(max, width / cols / (w * unit), height / Math.ceil(count / cols) / (h * unit));
+                if (scale > best.scale + 0.001) best = { cols, scale, size: count };
+            }
+            if (!fitsOnePage.matches) best = { cols: Math.max(1, Math.floor(width / (w * unit))), scale: 1, size: 12 }; // 手機往下捲
+            else if (best.scale < min) {
+                const cols = Math.max(1, Math.floor(width / (w * unit * min))), rows = Math.max(1, Math.floor(height / (h * unit * min)));
+                best = { cols, size: cols * rows, scale: Math.min(max, width / cols / (w * unit), height / rows / (h * unit)) };
+            }
+            Object.entries({ cols: best.cols, scale: best.scale.toFixed(3), w, h }).forEach(([name, value]) => el.style.setProperty(`--${name}`, value));
+            return best;
+        }
+
+        // 作法卡片：有立體圖又有三視圖時，直式和橫式挑一種，讓一頁放得下比較多、字也夠大
+        function fillWorks(el, pagerEl, cards, page, act, type, tall = 0) {
+            const options = { min: 0.8 };
+            const shapes = type === 'draw' ? [[15.5, Math.max(12.2, tall)]] : [[15.5, 20], [28, 13]];
+            const tried = shapes.map(([w, h]) => ({ w, h, ...fitGrid(el, cards.length, w, h, options) }));
+            const score = x => (x.scale >= options.min ? 1000 : 0) + Math.min(x.size, cards.length) * 10 + x.scale;
+            const { w, h } = tried.sort((a, b) => score(b) - score(a))[0];
+            el.classList.toggle('is-wide', w > 20);
+            return fillGrid(el, pagerEl, cards, page, act, w, h, options);
+        }
+
+        // 把卡片放進格子，超過一頁時顯示上一頁、下一頁；回傳目前頁數
+        function fillGrid(el, pagerEl, cards, page, act, w, h, options) {
+            const { size } = fitGrid(el, cards.length, w, h, options);
+            const pages = Math.max(1, Math.ceil(cards.length / size)), current = Math.min(page, pages - 1);
+            el.innerHTML = cards.slice(current * size, (current + 1) * size).join('');
+            pagerEl.innerHTML = pages > 1 ? `<button type="button" class="btn-small" data-act="${act}" data-page="${(current + pages - 1) % pages}">上一頁</button><span>${current + 1}／${pages}</span><button type="button" class="btn-small" data-act="${act}" data-page="${(current + 1) % pages}">下一頁</button>` : '';
+            return current;
+        }
 
         const goalText = question => question.type === 'adjust' ? `視圖不變，最多可以${GOAL_NAMES[question.goal]}幾塊？` : '';
         const questionHTML = question => `<div class="figure">${question.type === 'build' ? '' : solidSVG(question.map)}${question.type === 'draw' ? '' : viewsSVG(viewsOf(question.map))}</div>${goalText(question) ? `<p class="goal">${goalText(question)}</p>` : ''}`;
@@ -5829,70 +5977,123 @@ void main() {
             return work.ideas.length ? work.ideas.map(idea => IDEAS[idea].name).join('、') : '和題目不符';
         }
 
-        // 一題的彙整：題目、各種結果的座號、把相同的作法放在一起
-        function questionCard(title, question, entries, waiting) {
+        // 相同的作法放在一起，錯的、人多的在前面
+        function groupWorks(entries) {
             const groups = new Map();
             entries.forEach(({ seat, item }) => {
                 new Map(item.works.map(w => [w.code, w])).forEach(work => {
                     if (!groups.has(work.code)) groups.set(work.code, { work, seats: [] });
-                    groups.get(work.code).seats.push({ seat, note: !work.isRight && item.right ? '已訂正' : '' });
+                    groups.get(work.code).seats.push({ seat, fixed: !work.isRight && item.right });
                 });
             });
-            const sorted = [...groups.values()].sort((a, b) => a.work.isRight - b.work.isRight || b.seats.length - a.seats.length);
-            const first = entries.filter(e => e.item.first), fixed = entries.filter(e => !e.item.first && e.item.right), wrong = entries.filter(e => !e.item.right);
-            const rows = [['第一次就答對', first, 'right'], ['訂正後答對', fixed, 'fixed'], ['還沒答對', wrong, 'wrong'], ...(waiting ? [['還沒作答', waiting, 'none']] : [])];
-            const total = rows.reduce((sum, row) => sum + row[1].length, 0) || 1;
-            return `<article class="question-card"><div class="question-side"><h3>${title}</h3><p class="type">${TYPE_NAMES[question.type]}</p>
-                <h4>題目</h4>${questionHTML(question)}${answerHTML(question) ? `<h4>正確的三視圖</h4>${answerHTML(question)}` : question.type === 'adjust' ? `<h4>答案：最多${GOAL_NAMES[question.goal]} ${question.best} 塊</h4>` : ''}</div>
-                <div class="question-main"><div class="split" aria-hidden="true">${rows.map(([, list, kind]) => list.length ? `<i class="${kind}" style="flex:${list.length / total}"></i>` : '').join('')}</div>
-                <dl class="outcome">${rows.map(([name, list, kind]) => `<div class="${kind}"><dt>${name} <b>${list.length}</b> 人</dt><dd>${list.map(e => e.seat).join('、') || '－'}</dd></div>`).join('')}</dl>
-                <h4>學生的作法</h4><div class="works">${sorted.map(({ work, seats }) => `<section class="work ${work.isRight ? 'right' : 'wrong'}">
-                    <h5>${work.isRight ? '✓' : '✕'} ${workNote(question, work)}</h5>${workHTML(question, work)}<ul>${seatList(seats)}</ul></section>`).join('') || '<p class="empty">還沒有人作答。</p>'}</div></div></article>`;
+            return [...groups.values()].sort((a, b) => a.work.isRight - b.work.isRight || b.seats.length - a.seats.length);
         }
 
-        function questionsHTML(students, set) {
-            const cards = set.map((code, i) => {
+        const seatText = seats => seats.map(x => `${x.seat}${x.fixed ? '<small>（已訂正）</small>' : ''}`).join('、');
+
+        function workCard(question, { work, seats }) {
+            const shown = seats.length > 5 ? seats.slice(0, 4) : seats;
+            return `<button type="button" class="work ${work.isRight ? 'right' : 'wrong'}${question.type !== 'draw' && !work.isRight ? ' has-pair' : ''}" data-act="work" data-code="${work.code}"><h5>${work.isRight ? '✓' : '✕'} ${workNote(question, work)}</h5>${workHTML(question, work)}
+                <span class="seats">${shown.map(x => x.seat).join('、')} 號${seats.length > shown.length ? `等 ${seats.length} 人` : ''}${!work.isRight && seats.every(x => x.fixed) ? '<small>（都已訂正）</small>' : ''}</span></button>`;
+        }
+
+        // 看板的每一頁：先是老師指定的題目，再來是隨機題（還沒答對的在前）
+        function questionPages(students, set) {
+            const pages = set.map((code, i) => {
                 const entries = students.flatMap(s => s.items.filter(x => x.assigned === i + 1).map(item => ({ seat: s.seat, item })));
                 const waiting = students.filter(s => !entries.some(e => e.seat === s.seat)).map(s => ({ seat: s.seat }));
-                return questionCard(`第 ${i + 1} 題`, decodeQuestion(`#${code}`), entries, waiting);
+                return { key: `a${i + 1}`, title: `第 ${i + 1} 題`, question: decodeQuestion(`#${code}`), entries, waiting };
             });
             const extra = new Map();
             students.forEach(s => s.items.filter(x => !x.assigned).forEach(item => {
-                if (!extra.has(item.code)) extra.set(item.code, []);
-                extra.get(item.code).push({ seat: s.seat, item });
+                if (!extra.has(item.code)) extra.set(item.code, { key: item.code, title: '隨機題', question: item.question, entries: [], waiting: null });
+                extra.get(item.code).entries.push({ seat: s.seat, item });
             }));
-            // 隨機題各人不同，還沒答對的排在前面
-            const sorted = [...extra.values()].sort((a, b) => b.filter(e => !e.item.right).length - a.filter(e => !e.item.right).length || b.filter(e => !e.item.first).length - a.filter(e => !e.item.first).length);
-            const extras = sorted.slice(0, board.extras).map(entries => questionCard(`隨機題・${[...new Set(entries.map(e => e.seat))].join('、')} 號`, entries[0].item.question, entries, null));
-            const more = sorted.length > board.extras ? `<button type="button" class="btn-challenge" data-act="more">再看 ${Math.min(12, sorted.length - board.extras)} 題（還有 ${sorted.length - board.extras} 題）</button>` : '';
-            return cards.join('') + (extras.length ? `<h2 class="extra-title">隨機練習題（${sorted.length} 題）</h2>${extras.join('')}${more}` : '')
-                || '<p class="empty">學生開始作答後，每一題的題目和作法會出現在這裡。</p>';
+            const count = (page, name) => page.entries.filter(e => !e.item[name]).length;
+            const extras = [...extra.values()].sort((a, b) => count(b, 'right') - count(a, 'right') || count(b, 'first') - count(a, 'first'));
+            return { pages, extras };
+        }
+
+        const pagePill = (key, act, name, note, isCurrent, isWide) => `<button type="button" class="page-pill${isWide ? ' wide' : ''}" data-act="${act}" data-key="${key}" aria-pressed="${isCurrent}"><b>${name}</b><small>${note}</small></button>`;
+
+        function questionShell({ title, question, entries, waiting }, move) {
+            const first = entries.filter(e => e.item.first), fixed = entries.filter(e => !e.item.first && e.item.right), wrong = entries.filter(e => !e.item.right);
+            const rows = [['第一次就答對', first, 'right'], ['訂正後答對', fixed, 'fixed'], ['還沒答對', wrong, 'wrong'], ...(waiting ? [['還沒作答', waiting, 'none']] : [])];
+            const total = rows.reduce((sum, row) => sum + row[1].length, 0) || 1;
+            return `<article class="question-card"><div class="question-side"><div><h3>${title}</h3><p class="type">${TYPE_NAMES[question.type]}</p>${move}</div>
+                <div>${questionHTML(question)}</div><div>${question.type === 'draw' ? `<h4>正確的三視圖</h4>${answerHTML(question)}` : question.type === 'adjust' ? `<h4>答案：最多${GOAL_NAMES[question.goal]} ${question.best} 塊</h4>` : ''}</div></div>
+                <div class="question-main"><div class="split" aria-hidden="true">${rows.map(([, list, kind]) => list.length ? `<i class="${kind}" style="flex:${list.length / total}"></i>` : '').join('')}</div>
+                <dl class="outcome">${rows.map(([name, list, kind]) => `<div class="${kind}"><dt>${name} <b>${list.length}</b> 人</dt><dd>${list.map(e => e.seat).join('、') || '－'}</dd></div>`).join('')}</dl>
+                <div class="works-title"><h4>學生的作法${entries.length ? `（${groupWorks(entries).length} 種）` : ''}</h4><div class="pager"></div></div><div class="works fit-grid"></div></div></article>`;
+        }
+
+        function drawQuestionPage(list, students, set) {
+            const { pages, extras } = questionPages(students, set);
+            const all = [...pages, ...extras];
+            const page = all.find(x => x.key === board.page) || all[0];
+            const rate = entries => entries.length ? percent(entries.filter(e => e.item.first).length / entries.length) : '－';
+            const extraIndex = extras.indexOf(page);
+            document.getElementById('board-pages').innerHTML = pages.map((x, i) => pagePill(x.key, 'page', i + 1, rate(x.entries), x === page)).join('')
+                + (extras.length ? pagePill(extras[0].key, 'page', '隨機題', `${extras.length} 題`, extraIndex >= 0, true) : '');
+            if (!page) { list.innerHTML = '<p class="empty">學生開始作答後，每一題的題目和作法會出現在這裡。</p>'; return; }
+            const move = extraIndex < 0 || extras.length < 2 ? '' : `<div class="pager">${[[-1, '上一題'], [1, '下一題']].map(([step, name]) => `<button type="button" class="btn-small" data-act="page" data-key="${extras[(extraIndex + step + extras.length) % extras.length].key}">${name}</button>`).join(`<span>${extraIndex + 1}／${extras.length}</span>`)}</div>`;
+            list.innerHTML = questionShell(page, move);
+            const works = list.querySelector('.works'), groups = groupWorks(page.entries);
+            if (!groups.length) { works.innerHTML = '<p>還沒有人作答。</p>'; return; }
+            board.works = fillWorks(works, list.querySelector('.works-title .pager'), groups.map(group => workCard(page.question, group)), board.works, 'works', page.question.type);
         }
 
         function whereText(s) {
             const key = String(s.where.key || '');
-            if (/^a\d{1,2}$/.test(key)) return `在第 ${key.slice(1)} 題`;
-            return s.where.mode === 'free' ? '在自由堆疊' : '在隨機練習題';
+            if (/^a\d{1,2}$/.test(key)) return `第 ${key.slice(1)} 題`;
+            return s.where.mode === 'free' ? '自由堆疊' : '隨機題';
         }
 
-        function studentsHTML(students, set) {
-            return `<div class="student-cards">${students.map(s => {
-                const progress = set.length ? s.done / set.length : s.items.length ? s.right / s.items.length : 0;
-                return `<button type="button" class="student-card${s.needsHelp ? ' help' : ''}${isIdle(s) ? ' idle' : ''}" data-act="student" data-seat="${s.seat}">
-                    <span class="seat">${s.seat} 號</span><span class="rate">第一次就答對 ${percent(s.rate)}</span>
-                    <span class="flags">${s.needsHelp ? '<b>需關注</b>' : ''}${isIdle(s) ? '<b>久未作答</b>' : ''}</span>
-                    <span class="bar"><i style="width:${Math.round(progress * 100)}%"></i></span>
-                    <span>${set.length ? `指定題完成 ${s.done}／${set.length}` : `答對 ${s.right}／${s.items.length} 題`}，${whereText(s)}</span>
-                    <span>答對 ${s.right} 題，答錯 ${s.wrong} 次</span><span>${s.idea ? `常見想法：${IDEAS[s.idea[0]].name}` : '沒有出現特定想法'}</span><span>${agoText(s.last)}</span></button>`;
-            }).join('')}</div>` + (students.length ? '' : '<p class="empty">還沒有學生加入。按「顯示 QR code」讓學生掃描。</p>');
+        function studentCard(s, set) {
+            const progress = set.length ? s.done / set.length : s.items.length ? s.right / s.items.length : 0;
+            return `<button type="button" class="student-card${s.needsHelp ? ' help' : ''}${isIdle(s) ? ' idle' : ''}" data-act="student" data-seat="${s.seat}">
+                <span class="seat">${s.seat} 號</span><span class="flags">${s.needsHelp ? '<b>需關注</b>' : ''}${isIdle(s) ? '<b>久未作答</b>' : ''}${s.needsHelp || isIdle(s) ? '' : agoText(s.last)}</span>
+                <span class="bar"><i style="width:${Math.round(progress * 100)}%"></i></span>
+                <span>${set.length ? `完成 ${s.done}／${set.length}` : `答對 ${s.right}／${s.items.length}`}・答錯 ${s.wrong} 次</span>
+                <span>一次答對 ${percent(s.rate)}・${whereText(s)}</span><span>${s.idea ? IDEAS[s.idea[0]].name : '沒有特定想法'}</span></button>`;
         }
 
-        function studentDetailHTML(s) {
-            return `<h2 id="detail-heading">${s.seat} 號的作答</h2><p>做過 ${s.items.length} 題，第一次就答對 ${s.firstRight} 題，答錯 ${s.wrong} 次。</p>${s.items.map(item => `
-                <article class="detail-item"><h3>${item.assigned ? `第 ${item.assigned} 題` : '隨機題'}・${TYPE_NAMES[item.question.type]}・${item.first ? '第一次就答對' : item.right ? '訂正後答對' : '還沒答對'}・${SURE_NAMES[item.sure]}</h3>
-                <div class="works"><section class="work"><h5>題目</h5>${questionHTML(item.question)}</section>${item.works.map((work, i) => `<section class="work ${work.isRight ? 'right' : 'wrong'}">
-                <h5>${item.tries > item.works.length && i ? `第 ${item.tries - item.works.length + i + 1} 次` : `第 ${i + 1} 次`} ${work.isRight ? '✓' : '✕'} ${workNote(item.question, work)}</h5>${workHTML(item.question, work)}</section>`).join('')}</div></article>`).join('') || '<p class="empty">還沒有作答。</p>'}
-                <div class="dialog-actions">${board.demo ? '' : `<button type="button" class="btn-challenge" data-act="reset-seat" data-seat="${s.seat}">重設座號（刪除這位的作答）</button>`}<button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div>`;
+        function drawStudentsPage(list, students, set) {
+            document.getElementById('board-pages').innerHTML = '<div class="pager"></div>';
+            if (!students.length) { list.innerHTML = '<p class="empty">還沒有學生加入。按「顯示 QR code」讓學生掃描。</p>'; return; }
+            list.innerHTML = '<div class="student-page"><div class="student-cards fit-grid"></div></div>';
+            board.cards = fillGrid(list.querySelector('.student-cards'), document.querySelector('#board-pages .pager'), students.map(s => studentCard(s, set)), board.cards, 'cards', 12.8, 8.2, { min: 0.68, max: 1.8 });
+        }
+
+        // 一位學生：上面選題號，下面是題目和他每一次的作法
+        function drawStudentDetail() {
+            const { seat, key } = board.detail;
+            const s = readStudents(board.students, board.session.set).find(x => x.seat === seat);
+            if (!s) return;
+            const item = s.items.find(x => x.key === key) || s.items[0];
+            const mark = x => x.first ? '✓' : x.right ? '✕✓' : '✕';
+            showDetail(`<div class="detail-head"><div><h2 id="detail-heading">${s.seat} 號的作答</h2><p>做過 ${s.items.length} 題，第一次就答對 ${s.firstRight} 題，答錯 ${s.wrong} 次。</p></div>
+                <div class="dialog-actions">${board.demo ? '' : `<button type="button" class="btn-challenge" data-act="reset-seat" data-seat="${s.seat}">重設座號（刪除這位的作答）</button>`}<button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div></div>
+                ${item ? `<div class="detail-pager pager"></div><h3>${item.assigned ? `第 ${item.assigned} 題` : '隨機題'}・${TYPE_NAMES[item.question.type]}・${item.first ? '第一次就答對' : item.right ? '訂正後答對' : '還沒答對'}・${SURE_NAMES[item.sure]}</h3><div class="pager works-pager"></div><div class="works fit-grid"></div>` : '<p class="empty">還沒有作答。</p>'}`, 'wide');
+            if (!item) return;
+            const dialog = document.getElementById('detail-dialog');
+            const at = s.items.indexOf(item), size = 12, from = Math.floor(at / size) * size; // 題號一次列 12 題
+            const move = (index, name) => index >= 0 && index < s.items.length ? pagePill(s.items[index].key, 'detail', name, '題', false) : '';
+            dialog.querySelector('.detail-pager').outerHTML = `<div class="detail-pages">${move(from - 1, '往前')}${s.items.slice(from, from + size).map(x => pagePill(x.key, 'detail', x.assigned || '隨機', mark(x), x === item)).join('')}${move(from + size, '往後')}</div>`;
+            const cards = [`<section class="work${item.question.type === 'adjust' ? ' has-pair' : ''}"><h5>題目</h5>${questionHTML(item.question)}</section>`, ...item.works.map((work, i) => `<section class="work ${work.isRight ? 'right' : 'wrong'}${item.question.type !== 'draw' && !work.isRight ? ' has-pair' : ''}">
+                <h5>第 ${i ? item.tries - item.works.length + i + 1 : 1} 次 ${work.isRight ? '✓' : '✕'} ${workNote(item.question, work)}</h5>${workHTML(item.question, work)}</section>`)];
+            board.detail.works = fillWorks(dialog.querySelector('.works'), dialog.querySelector('.works-pager'), cards, board.detail.works, 'detail-works', item.question.type, 13);
+        }
+
+        // 一種作法放大看，列出全部座號
+        function showWork(code) {
+            const students = readStudents(board.students, board.session.set), { pages, extras } = questionPages(students, board.session.set);
+            const all = [...pages, ...extras], page = all.find(x => x.key === board.page) || all[0];
+            const group = groupWorks(page.entries).find(x => x.work.code === code);
+            if (!group) return;
+            const { work, seats } = group;
+            showDetail(`<h2 id="detail-heading">${page.title}：${seats.length} 人的作法</h2><div class="work ${work.isRight ? 'right' : 'wrong'}"><h5>${work.isRight ? '✓' : '✕'} ${workNote(page.question, work)}</h5>${workHTML(page.question, work)}</div>
+                <p class="detail-seats"><b>座號：</b>${seatText(seats)}</p><div class="dialog-actions"><button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div>`);
         }
 
         function renderBoard() {
@@ -5902,13 +6103,11 @@ void main() {
             document.getElementById('board-figures').innerHTML = boardFigures(students, session.set).map(([name, value, note]) => `<div><span>${name}</span><strong>${value}</strong><small>${note}</small></div>`).join('');
             boardEl.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.tab === board.tab)));
             const list = document.getElementById('board-list');
-            const html = board.tab === 'questions' ? questionsHTML(students, session.set) : studentsHTML(students, session.set);
-            if (board.html !== html) { // 內容有變才重畫，捲動位置和焦點不會跳掉
-                const top = list.scrollTop, focused = list.contains(document.activeElement) ? document.activeElement.dataset.seat : '';
-                board.html = html;
-                list.innerHTML = html;
-                list.scrollTop = top;
-                if (focused) list.querySelector(`[data-seat="${focused}"]`)?.focus();
+            const focused = document.activeElement?.closest('#board-pages, #board-list') ? document.activeElement.dataset : null;
+            (board.tab === 'questions' ? drawQuestionPage : drawStudentsPage)(list, students, session.set);
+            if (focused?.act) { // 重畫後焦點留在同一個按鈕
+                const same = [...boardEl.querySelectorAll(`[data-act="${focused.act}"]`)].find(x => x.dataset.key === focused.key && x.dataset.seat === focused.seat && x.dataset.code === focused.code);
+                same?.focus({ preventScroll: true });
             }
             const state = document.getElementById('board-state');
             state.dataset.live = String(board.demo || board.live);
@@ -5917,7 +6116,6 @@ void main() {
 
         function showBoardPage(html) {
             document.getElementById('board-page').innerHTML = html;
-            board.html = null;
         }
         const boardMessage = text => { const el = document.getElementById('board-message'); if (el) el.textContent = text; };
 
@@ -5938,12 +6136,12 @@ void main() {
         function stopWatching() {
             board.stop?.();
             clearInterval(board.timer);
-            Object.assign(board, { stop: null, session: null, students: [], demo: false, live: true, extras: 12 });
+            Object.assign(board, { stop: null, session: null, students: [], demo: false, live: true, page: 'a1', works: 0, cards: 0, detail: null });
         }
 
         async function showBoardHome() {
             stopWatching();
-            const intro = '<h1>老師看板</h1><p>學生用課堂代碼和座號加入。看板會即時整理每一題誰對誰錯，以及他們畫了什麼、怎麼堆。只記座號，不記姓名。</p>';
+            const intro = '<header><h1>老師看板</h1><button type="button" class="btn-challenge" data-act="exit">回練習畫面</button><p>學生用課堂代碼和座號加入。看板會即時整理每一題誰對誰錯，以及他們畫了什麼、怎麼堆。只記座號，不記姓名。</p></header>';
             const demo = '<button type="button" class="btn-challenge" data-act="demo">先看示範資料</button>';
             showBoardPage(`<div class="board-home">${intro}<p id="board-message" role="status">連線中…</p><div class="dialog-actions">${demo}</div></div>`);
             const page = document.querySelector('.board-home');
@@ -5959,18 +6157,18 @@ void main() {
                 if (!page.isConnected) return;
                 board.draft = null;
                 page.innerHTML = `${intro}<p id="board-message" role="status"></p>
-                    <form id="session-form"><h2>開一堂課</h2><label>課堂名稱<input id="session-name" maxlength="30" placeholder="例如 七年 3 班 三視圖"></label>
+                    <form id="session-form"><div class="board-panel"><label>課堂名稱<input id="session-name" maxlength="30" placeholder="例如 七年 3 班 三視圖"></label>
                     <fieldset><legend>學生要做哪些題目</legend>
                     <label class="choice"><input type="radio" name="kind" value="same" checked>全班做同一組題目（可以比較同一題的不同作法）</label>
                     <label class="choice"><input type="radio" name="kind" value="random">每個人做不同的隨機題</label></fieldset>
-                    <div id="set-options"><div class="set-fields"><label>畫三視圖<select id="set-draw">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n} 題</option>`).join('')}</select></label>
+                    <div class="dialog-actions"><button type="submit" class="btn-challenge primary">開始上課</button>${demo}</div>
+                    ${sessions.length ? `<div class="reopen"><label>開過的課<select id="session-pick">${sessions.map(s => `<option value="${escapeHTML(s.code)}">${escapeHTML(s.name || '（未命名）')} ${escapeHTML(s.code)}${s.active === false ? '（已結束）' : ''}</option>`).join('')}</select></label><button type="button" class="btn-challenge" data-act="open-session">打開</button></div>` : ''}
+                    <p class="account">已用 Google 帳號登入。<button type="button" class="btn-small" data-act="sign-out">登出</button></p></div>
+                    <div id="set-options" class="board-panel"><div class="set-fields"><label>畫三視圖<select id="set-draw">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n} 題</option>`).join('')}</select></label>
                     <label>堆積木<select id="set-build">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n} 題</option>`).join('')}</select></label>
                     <label>加減積木<select id="set-adjust">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 2 ? ' selected' : ''}>${n} 題</option>`).join('')}</select></label>
                     <label>難度<select id="set-level"><option value="0">由易到難</option>${[1, 2, 3, 4].map(n => `<option value="${n}">${'●'.repeat(n)}${'○'.repeat(4 - n)}</option>`).join('')}</select></label>
-                    <button type="button" class="btn-challenge" data-act="redraw-set">換一組題目</button></div><div id="set-preview"></div></div>
-                    <div class="dialog-actions"><button type="submit" class="btn-challenge primary">開始上課</button>${demo}</div></form>
-                    <h2>開過的課</h2><ul class="session-list">${sessions.map(s => `<li><button type="button" class="btn-challenge" data-act="open-session" data-code="${escapeHTML(s.code)}"><b>${escapeHTML(s.name || '（未命名）')}</b> ${escapeHTML(s.code)}${s.active === false ? '（已結束）' : ''}</button></li>`).join('') || '<li>還沒有。</li>'}</ul>
-                    <p class="account">已用 Google 帳號登入。<button type="button" class="btn-small" data-act="sign-out">登出</button></p>`;
+                    <button type="button" class="btn-challenge" data-act="redraw-set">換一組題目</button></div><div id="set-preview" class="fit-grid"></div></div></form>`;
                 drawDraft();
             } catch (error) { if (page.isConnected) boardMessage(teacherError(error)); }
         }
@@ -6002,9 +6200,16 @@ void main() {
         function drawDraft() {
             const value = id => Number(document.getElementById(id).value);
             board.draft = makeSet({ draw: value('set-draw'), build: value('set-build'), adjust: value('set-adjust') }, value('set-level'));
-            document.getElementById('set-preview').innerHTML = board.draft.map((code, i) => {
+            showDraft();
+        }
+
+        function showDraft() {
+            const preview = document.getElementById('set-preview');
+            if (!preview || !board.draft) return;
+            fitGrid(preview, board.draft.length, 10.5, board.draft.some(code => /^(add|take)/.test(code)) ? 17.2 : 11.5, { min: 0, max: 1.5 });
+            preview.innerHTML = board.draft.map((code, i) => {
                 const question = decodeQuestion(`#${code}`);
-                return `<figure><figcaption>第 ${i + 1} 題・${{ draw: '畫三視圖', build: '堆積木', adjust: '加減積木' }[question.type]}</figcaption>${questionHTML(question)}</figure>`;
+                return `<figure><figcaption>第 ${i + 1} 題・${{ draw: '畫三視圖', build: '堆積木', adjust: '加減積木' }[question.type]}</figcaption>${questionHTML(question).replace('視圖不變，', '')}</figure>`;
             }).join('');
         }
 
@@ -6039,8 +6244,8 @@ void main() {
                 <div class="board-buttons"><button type="button" class="btn-challenge" data-act="invite">顯示 QR code</button><button type="button" class="btn-challenge" data-act="csv">匯出 CSV</button>
                 <button type="button" class="btn-challenge" data-act="manage">結束或刪除</button><button type="button" class="btn-challenge" data-act="home">回課堂清單</button></div></header>
                 <p id="board-message" role="alert"></p><div id="board-figures"></div>
-                <div class="board-tabs" role="group" aria-label="看板內容"><button type="button" class="mode-tab" data-tab="questions">每一題</button><button type="button" class="mode-tab" data-tab="students">每位學生</button></div>
-                <div id="board-list" tabindex="0" aria-label="作答彙整"></div></div>`);
+                <div id="board-nav"><div class="board-tabs" role="group" aria-label="看板內容"><button type="button" class="mode-tab" data-tab="questions">每一題</button><button type="button" class="mode-tab" data-tab="students">每位學生</button></div><div id="board-pages"></div></div>
+                <div id="board-list"></div></div>`);
             board.timer = setInterval(renderBoard, 15000); // 更新「幾分鐘前」
         }
 
@@ -6059,9 +6264,10 @@ void main() {
             renderBoard();
         }
 
-        function showDetail(html, isCover = false) {
+        function showDetail(html, kind = '') {
             const dialog = document.getElementById('detail-dialog');
-            dialog.classList.toggle('cover', isCover);
+            dialog.className = kind;
+            if (kind !== 'wide') board.detail = null;
             dialog.innerHTML = html;
             if (!dialog.open) dialog.showModal();
             dialog.scrollTop = 0;
@@ -6074,7 +6280,7 @@ void main() {
             qr.make();
             showDetail(`<h2 id="detail-heading">加入課堂</h2><p>掃描 QR code，再輸入座號。也可以打開練習網頁，按「加入課堂」輸入代碼。</p><p class="big-code">${escapeHTML(board.session.code)}</p>
                 <div class="invite-qr">${qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true })}</div><input readonly aria-label="加入連結" value="${escapeHTML(link)}">
-                <div class="dialog-actions"><button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div>`, true);
+                <div class="dialog-actions"><button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div>`, 'cover');
         }
 
         function showManage() {
@@ -6176,11 +6382,16 @@ void main() {
         const boardActions = {
             exit: closeBoard, home: showBoardHome, demo: showDemo, invite: showInvite, manage: showManage, csv: downloadCSV, 'redraw-set': drawDraft,
             'close-detail': () => document.getElementById('detail-dialog').close(),
-            more: () => { board.extras += 12; renderBoard(); },
-            student: button => { const s = readStudents(board.students, board.session.set).find(x => x.seat === Number(button.dataset.seat)); if (s) showDetail(studentDetailHTML(s)); },
+            page: button => { board.page = button.dataset.key; board.works = 0; renderBoard(); },
+            works: button => { board.works = Number(button.dataset.page); renderBoard(); },
+            cards: button => { board.cards = Number(button.dataset.page); renderBoard(); },
+            work: button => showWork(button.dataset.code),
+            student: button => { board.detail = { seat: Number(button.dataset.seat), key: '', works: 0 }; drawStudentDetail(); },
+            detail: button => { Object.assign(board.detail, { key: button.dataset.key, works: 0 }); drawStudentDetail(); },
+            'detail-works': button => { board.detail.works = Number(button.dataset.page); drawStudentDetail(); },
             'sign-in': async () => { const { Auth, auth } = await connectTeacher(); await Auth.signInWithPopup(auth, new Auth.GoogleAuthProvider()); await showBoardHome(); },
             'sign-out': async () => { const { Auth, auth } = await connectTeacher(); await Auth.signOut(auth); await showBoardHome(); },
-            'open-session': async button => { const s = (await listSessions()).find(x => x.code === button.dataset.code); if (s) await watchSession(s); },
+            'open-session': async () => { const s = (await listSessions()).find(x => x.code === document.getElementById('session-pick').value); if (s) await watchSession(s); },
             toggle: async () => {
                 const { Store, db } = await connectTeacher(), { session } = board, active = session.active === false;
                 await Store.updateDoc(Store.doc(db, FIREBASE.collection, session.code), { active });
@@ -6207,7 +6418,7 @@ void main() {
 
         async function onBoardClick(event) {
             const tab = event.target.closest('[data-tab]');
-            if (tab) { board.tab = tab.dataset.tab; board.html = null; document.getElementById('board-list').scrollTop = 0; renderBoard(); return; }
+            if (tab) { board.tab = tab.dataset.tab; renderBoard(); return; }
             const button = event.target.closest('[data-act]');
             if (!button) return;
             try { await boardActions[button.dataset.act](button); } catch (error) {
@@ -6230,6 +6441,15 @@ void main() {
                 if (event.target.closest('.set-fields')) drawDraft();
             });
             window.addEventListener('online', () => reportSoon(200));
+            let resizeTimer = 0; // 視窗大小或平板方向改變時，重新排版
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    renderBoard();
+                    showDraft();
+                    if (board.detail && document.getElementById('detail-dialog').open) drawStudentDetail();
+                }, 120);
+            });
 
             loadClass();
             const query = new URLSearchParams(location.search);
