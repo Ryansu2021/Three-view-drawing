@@ -4257,18 +4257,9 @@ void main() {
         };
         Object.values(SINGLE_COLORS).forEach(color => { styleMaterials[color] = blockMaterials(color); });
         const paintNow = () => mode === 'free' ? paintChoice : challenges[mode].paintColor;
-        // 挑戰三：比題目原來高的都是學生加入的。自由堆疊只標出剛放上去的那一塊。挑戰二不標，積木顏色全部相同
-        let lastAdded = null; // { x, y, z }
-        const originalHeight = (x, z) => mode === 'adjust' ? challenges.adjust.map?.[x][z] ?? maxStackHeight
-            : lastAdded && lastAdded.x === x && lastAdded.z === z ? lastAdded.y : maxStackHeight;
+        // 只有挑戰三會用另一種顏色標出積木：比題目原來高的都是學生加入的
+        const originalHeight = (x, z) => mode === 'adjust' ? challenges.adjust.map?.[x][z] ?? maxStackHeight : maxStackHeight;
         const isAdded = ({ x, y, z }) => y >= originalHeight(x, z);
-
-        function clearLastAdded() {
-            if (!lastAdded) return;
-            lastAdded = null;
-            updateBuilderGridVisuals();
-            applyMaterial();
-        }
         const materialFor = block => styleMaterials[isAdded(block) ? 'added' : paintNow() === 'single' ? singleColor : 'three'][currentStyle];
 
         const viewer3D = document.getElementById('viewer-3d');
@@ -4379,7 +4370,6 @@ void main() {
             
             document.getElementById('btn-clear-all').addEventListener('click', () => {
                  finishHandAnimation();
-                 lastAdded = null;
                  if (mode !== 'free') clearResult();
                  heightMap = mode === 'adjust' ? copyMap(challenges.adjust.map) : emptyMap();
                  updateBuilderGridVisuals();
@@ -4441,7 +4431,6 @@ void main() {
             } else {
                 heightMap[x][z] = 0;
             }
-            lastAdded = mode === 'free' && currentHeight < maxStackHeight ? { x, y: currentHeight, z } : null;
             updateBuilderGridVisuals();
             if (currentHeight < maxStackHeight) placeWithHand(x, currentHeight, z);
             else takeAwayWithHand(x, z);
@@ -4582,7 +4571,6 @@ void main() {
             let turn = to.theta - from.theta;
             turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // 走較短的方向
             setCurrentView(view);
-            if (isFlat(view)) clearLastAdded(); // 要看視圖時，全部回到方向的顏色
             startLight(view);
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             cameraTween = {
@@ -5450,7 +5438,6 @@ void main() {
 
         function switchModeUI(next) {
             hideTick();
-            lastAdded = null;
             mode = next;
             document.body.dataset.mode = mode;
             document.querySelectorAll('.mode-tab').forEach(tab => {
@@ -5462,7 +5449,6 @@ void main() {
 
         function newQuestion(shared, onlyThisMode) {
             finishHandAnimation();
-            lastAdded = null;
             hideTick();
             const isShared = !!shared?.map;
             const wasAssigned = mode !== 'free' && challenges[mode].assigned > 0;
@@ -5736,7 +5722,6 @@ void main() {
         function gradeAnswer(sure) {
             const c = challenges[mode];
             const isFirst = !c.record;
-            clearLastAdded();
             c.asking = false;
             ({ draw: checkDrawing, build: checkBuilding, adjust: checkAdjusting })[mode](c);
             if (isFirst) {
@@ -5854,7 +5839,6 @@ void main() {
             finishHandAnimation();
             hideTick();
             c.shown = (index + count) % count;
-            lastAdded = null;
             const map = c.solutions[c.shown];
             heightMap = map.map(column => [...column]);
             const notes = [];
