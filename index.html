@@ -4046,6 +4046,9 @@ void main() {
             #main-container .mode-tabs { grid-template-columns: repeat(4, 1fr); margin: 0; }
             #main-container .mode-tab { min-height: 3.8rem; }
             #main-container .class-row { flex-wrap: nowrap; align-self: center; margin: 0 0 6px; }
+            #main-container .class-row:has(#class-status:not(:empty)) { display: grid; grid-template-columns: auto auto; width: min-content; gap: 3px 8px; margin: -8px 0 4px; } /* 加入課堂後，狀態放在按鈕上面，不擠壓模式分頁 */
+            #class-status { grid-column: 1 / -1; line-height: 1.2; }
+            #main-container .class-row .btn-small { white-space: nowrap; }
             #challenge-bar { min-height: 5.4rem; padding: 6px 16px; }
             #work-area, [data-mode="draw"] #work-area { gap: 0; }
             #work-area { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1.4fr); }
@@ -5938,7 +5941,7 @@ void main() {
 
         function showClassStatus() {
             const text = {
-                wait: '連線中…', on: '作答會自動傳給老師', offline: '暫時連不上，作答先存在這台裝置，連上後會補傳',
+                wait: '連線中…', on: '作答會自動傳給老師', offline: '暫時連不上，連上後會補傳',
                 closed: '老師已結束這堂課，作答不再傳送', taken: '這個座號正由其他裝置使用，請告訴老師'
             }[classState];
             const status = document.getElementById('class-status');
