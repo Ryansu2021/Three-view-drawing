@@ -4257,7 +4257,7 @@ void main() {
         };
         Object.values(SINGLE_COLORS).forEach(color => { styleMaterials[color] = blockMaterials(color); });
         const paintNow = () => mode === 'free' ? paintChoice : challenges[mode].paintColor;
-        // 挑戰三：比題目原來高的都是學生加入的。自由堆疊和挑戰二從空的開始堆，只標出剛放上去的那一塊
+        // 挑戰三：比題目原來高的都是學生加入的。自由堆疊只標出剛放上去的那一塊。挑戰二不標，積木顏色全部相同
         let lastAdded = null; // { x, y, z }
         const originalHeight = (x, z) => mode === 'adjust' ? challenges.adjust.map?.[x][z] ?? maxStackHeight
             : lastAdded && lastAdded.x === x && lastAdded.z === z ? lastAdded.y : maxStackHeight;
@@ -4441,7 +4441,7 @@ void main() {
             } else {
                 heightMap[x][z] = 0;
             }
-            lastAdded = currentHeight < maxStackHeight ? { x, y: currentHeight, z } : null;
+            lastAdded = mode === 'free' && currentHeight < maxStackHeight ? { x, y: currentHeight, z } : null;
             updateBuilderGridVisuals();
             if (currentHeight < maxStackHeight) placeWithHand(x, currentHeight, z);
             else takeAwayWithHand(x, z);
