@@ -3661,6 +3661,9 @@ void main() {
         #challenge-title { font-size: 0.875rem; font-weight: bold; color: #4b5563; }
         #challenge-message { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
         .btn-challenge { min-height: 44px; padding: 0 16px; border-radius: 0.5rem; border: 2px solid #4b5563; font-weight: bold; white-space: nowrap; background-color: #fff; color: #374151; }
+        a.btn-challenge { display: inline-flex; align-items: center; justify-content: center; }
+        .live-url { user-select: all; overflow-wrap: anywhere; }
+        #join-message { overflow-wrap: anywhere; }
         .btn-challenge.primary { background-color: #1f2937; border-color: #1f2937; color: #fff; }
         [data-mode="free"] #challenge-bar { display: none; }
         body:not([data-mode="free"]) .free-only { display: none; }
@@ -5880,7 +5883,14 @@ void main() {
         let reportTimer = 0;
         let studentLink = null;
 
-        const loadFirebase = names => Promise.all(names.map(name => import(`https://www.gstatic.com/firebasejs/${FIREBASE.version}/firebase-${name}.js`)));
+        const LIVE_URL = 'https://ryansu2021.github.io/Three-view-drawing/';
+        const isLivePage = location.origin === new URL(LIVE_URL).origin;
+
+        // 網路擋住時可能一直等不到回應，所以限時 20 秒
+        const loadFirebase = names => Promise.race([
+            Promise.all(names.map(name => import(`https://www.gstatic.com/firebasejs/${FIREBASE.version}/firebase-${name}.js`))),
+            new Promise((resolve, reject) => { setTimeout(() => reject(new TypeError('連線逾時')), 20000); })
+        ]);
 
         function connectStudent() {
             studentLink ||= (async () => {
@@ -6050,7 +6060,8 @@ void main() {
             message.textContent = '連線中…';
             button.disabled = true;
             try { await joinClass(code, Number(seat)); } catch (error) {
-                message.textContent = error.code || error instanceof TypeError ? '連不上課堂。請檢查網路，再試一次。' : error.message;
+                message.textContent = !(error.code || error instanceof TypeError) ? error.message
+                    : isLivePage ? '連不上課堂。請檢查網路，再試一次。' : `這是預覽檔，不能加入課堂。請改用正式網頁：${LIVE_URL}`;
             }
             button.disabled = false;
         }
@@ -6086,7 +6097,8 @@ void main() {
             return board.link;
         }
 
-        const teacherError = error => error.code === 'permission-denied' ? '資料庫拒絕存取。請確認 Firebase 已發布含「③ 單元入口進度監看」的規則。'
+        const teacherError = error => !isLivePage && error.code !== 'permission-denied' && error.code !== 'auth/popup-closed-by-user' ? '這是預覽檔，不能連線開課。請改用正式網頁。'
+            : error.code === 'permission-denied' ? '資料庫拒絕存取。請確認 Firebase 已發布含「③ 單元入口進度監看」的規則。'
             : error.code === 'auth/popup-closed-by-user' ? '登入視窗已關閉，尚未登入。'
             : error.code === 'auth/popup-blocked' ? '瀏覽器擋住了登入視窗。請允許彈出視窗，再試一次。'
             : '連不上線上資料庫。請檢查網路，再試一次。';
@@ -6442,7 +6454,13 @@ void main() {
                     <label>難度<select id="set-level"><option value="0">由易到難</option>${[1, 2, 3, 4].map(n => `<option value="${n}">${'●'.repeat(n)}${'○'.repeat(4 - n)}</option>`).join('')}</select></label>
                     <button type="button" class="btn-challenge" data-act="redraw-set">換一組題目</button></div><div id="set-preview" class="fit-grid"></div></div></form>`;
                 drawDraft();
-            } catch (error) { if (page.isConnected) boardMessage(teacherError(error)); }
+            } catch (error) {
+                if (!page.isConnected) return;
+                boardMessage(teacherError(error));
+                page.querySelector('.dialog-actions').insertAdjacentHTML('afterbegin', isLivePage ? '<button type="button" class="btn-challenge primary" data-act="home">重新連線</button>'
+                    : `<a class="btn-challenge primary" href="${LIVE_URL}?teacher" target="_blank" rel="noopener">打開正式網頁</a>`);
+                if (!isLivePage) document.getElementById('board-message').insertAdjacentHTML('afterend', `<p class="live-url">${LIVE_URL}?teacher</p>`);
+            }
         }
 
         async function listSessions() {
