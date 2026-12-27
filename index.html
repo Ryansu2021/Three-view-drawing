@@ -3649,10 +3649,25 @@ void main() {
         .btn-camera[aria-pressed="true"] { background-color: #4b5563; color: #fff; }
         .btn-camera:disabled { opacity: 0.4; cursor: not-allowed; }
         /* 模式切換與挑戰列 */
-        .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; max-width: 640px; margin: 0.75rem auto 0; border-radius: 0.75rem; background-color: #d1d5db; }
+        .mode-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px; max-width: 860px; margin: 0.75rem auto 0; border-radius: 0.75rem; background-color: #d1d5db; }
         .mode-tab { min-height: 44px; padding: 4px; border-radius: 0.5rem; font-weight: bold; line-height: 1.25; color: #374151; }
         .mode-tab[aria-pressed="true"] { background-color: #fff; color: #111827; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
         .mode-tab span { display: inline-block; }
+        /* 三個挑戰各有編號和顏色，選到的整顆上色、放大並亮一圈 */
+        .mode-tabs .mode-tab { min-height: 52px; background-color: #fff; border: 2px solid transparent; }
+        .mode-tab b { display: block; width: fit-content; margin: 0 auto 2px; padding: 0 10px; border-radius: 9999px; background-color: var(--tone); color: #fff; font-size: 0.8125rem; line-height: 1.5; }
+        [data-mode-target="free"] { --tone: #374151; }
+        [data-mode-target="draw"], [data-mode="draw"] #challenge-bar { --tone: #1d4ed8; }
+        [data-mode-target="build"], [data-mode="build"] #challenge-bar { --tone: #7e22ce; }
+        [data-mode-target="adjust"], [data-mode="adjust"] #challenge-bar { --tone: #c2410c; }
+        .mode-tabs .mode-tab[aria-pressed="true"] { position: relative; background-color: var(--tone); border-color: #fff; color: #fff; transform: scale(1.04); box-shadow: 0 0 0 4px var(--tone), 0 8px 18px rgba(0,0,0,.3); animation: tab-glow .7s ease-out; }
+        .mode-tab[aria-pressed="true"] b { background-color: #fff; color: var(--tone); }
+        @keyframes tab-glow { 0% { transform: scale(.94); box-shadow: 0 0 0 0 var(--tone); } 45% { transform: scale(1.09); box-shadow: 0 0 0 12px color-mix(in srgb, var(--tone) 35%, transparent); } }
+        @media (prefers-reduced-motion: reduce) { .mode-tabs .mode-tab[aria-pressed="true"] { animation: none; } }
+        #challenge-name { padding: 2px 12px; border-radius: 9999px; background-color: var(--tone); color: #fff; }
+        #adjust-count { color: #111827; font-size: 1rem; }
+        #adjust-count:empty { display: none; }
+        .builder-cell[data-change]::after { content: attr(data-change); position: absolute; z-index: 10; top: 4px; right: 4px; padding: 0 7px; border-radius: 9999px; background-color: #1f2937; color: #fff; font-size: 0.875rem; line-height: 1.5; }
         #challenge-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 1rem; background-color: #fff; border-left: 6px solid #4b5563; border-radius: 0.5rem; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
         #challenge-bar[data-result="right"] { border-left-color: #15803d; }
         #challenge-bar[data-result="wrong"] { border-left-color: #b91c1c; }
@@ -3664,7 +3679,7 @@ void main() {
         [data-mode="free"] #challenge-bar { display: none; }
         body:not([data-mode="free"]) .free-only { display: none; }
         [data-mode="draw"] #builder-card { display: none; }
-        [data-mode="build"] .grid-cell { font-size: calc(var(--cell) * 0.6); color: #111827; }
+        :is([data-mode="build"], [data-mode="adjust"]) .grid-cell { font-size: calc(var(--cell) * 0.6); color: #111827; }
         .paint-cell { cursor: pointer; padding: 0; background-color: transparent; }
         .paint-cell:hover { outline: 2px solid #6b7280; outline-offset: -2px; }
         .grid-cell { display: flex; align-items: center; justify-content: center; font-weight: 900; line-height: 1; }
@@ -3694,8 +3709,8 @@ void main() {
         @media (min-width: 768px) {
             [data-mode="draw"] #views-card { width: 42%; padding: 16px; }
             [data-mode="draw"] #viewer-card { width: 58%; }
-            [data-mode="build"] #views-list { gap: 16px; }
-            [data-mode="build"] .view-grid { --cell: 32px; }
+            :is([data-mode="build"], [data-mode="adjust"]) #views-list { gap: 16px; }
+            :is([data-mode="build"], [data-mode="adjust"]) .view-grid { --cell: 32px; }
         }
         @media (min-width: 1024px) {
             [data-mode="draw"] .view-grid { --cell: 44px; }
@@ -3703,20 +3718,127 @@ void main() {
         }
         /* 手機：三個視圖縮小並排，建造格縮小，讓立體圖和建造格同時看得到 */
         @media (max-width: 767px) {
+            .mode-tabs { grid-template-columns: repeat(3, 1fr); }
+            .mode-tabs [data-mode-target="free"] { grid-column: 1 / -1; min-height: 44px; }
             .view-grid { --cell: clamp(22px, calc((100vw - 110px) / 9), 40px); }
             .builder-grid { max-width: 210px; }
             [data-mode="draw"] .view-grid { --cell: clamp(34px, calc((100vw - 90px) / 6), 44px); }
             [data-mode="draw"] #views-card { order: 2; }
-            [data-mode="build"] #views-card { order: 0; }
+            :is([data-mode="build"], [data-mode="adjust"]) #views-card { order: 0; }
             #challenge-bar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin-bottom: 0.75rem; }
             #challenge-text { flex-basis: 100%; }
             #challenge-message { font-size: 1rem; }
             .btn-challenge { flex: 1; }
             .btn-sure { padding: 0 6px; }
             body:not([data-mode="free"]) :is(#views-card, #builder-card) > h2 { display: none; }
-            [data-mode="build"] #views-list h3 { font-size: 1rem; margin-bottom: 0.25rem; }
-            [data-mode="build"] #views-card { padding: 10px; }
-            [data-mode="build"] #viewer-3d { min-height: 220px; }
+            :is([data-mode="build"], [data-mode="adjust"]) #views-list h3 { font-size: 1rem; margin-bottom: 0.25rem; }
+            :is([data-mode="build"], [data-mode="adjust"]) #views-card { padding: 10px; }
+            :is([data-mode="build"], [data-mode="adjust"]) #viewer-3d { min-height: 220px; }
+        }
+        /* 課堂：加入狀態與老師看板 */
+        .class-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin-top: 8px; }
+        .class-row .btn-small { min-height: 44px; }
+        #class-status:empty { display: none; }
+        #class-status { font-size: 0.9375rem; font-weight: bold; color: #374151; }
+        #class-status[data-state="on"] { color: #166534; }
+        #class-status:is([data-state="offline"], [data-state="closed"], [data-state="taken"]) { color: #991b1b; }
+        #join-form label { display: block; margin-top: 12px; font-weight: bold; }
+        :is(#join-form, #board, #detail-dialog) :is(input:not([type="radio"]), select) { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 12px; border: 2px solid #6b7280; border-radius: 0.5rem; background-color: #fff; font-size: 1.125rem; }
+        #join-code { text-transform: uppercase; letter-spacing: 2px; }
+        #join-message { min-height: 1.5em; margin-top: 10px; font-weight: bold; color: #991b1b; }
+        #board { display: none; }
+        .board-on #main-container { display: none; }
+        .board-on #board { display: block; }
+        #board h2 { margin: 20px 0 8px; font-size: 1.25rem; font-weight: bold; }
+        #board h1 { font-size: 1.5rem; font-weight: bold; }
+        #board-message { font-weight: bold; color: #991b1b; }
+        #board-message:empty { display: none; }
+        .board-top { padding: 8px 16px 0; }
+        .board-home { max-width: 880px; margin: 8px auto 32px; padding: 24px; border-radius: 0.75rem; background-color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+        .board-home fieldset { margin: 14px 0; }
+        .board-home :is(legend, label) { font-weight: bold; }
+        .board-home .choice { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: normal; }
+        .board-home .choice input { width: 20px; height: 20px; flex: none; }
+        .set-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: end; gap: 12px; }
+        #set-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+        #set-preview figure { padding: 8px; border: 1px solid #d1d5db; border-radius: 0.5rem; }
+        #set-preview .figure { display: grid; min-height: 130px; place-items: center; }
+        #set-preview figcaption { font-size: 0.875rem; font-weight: bold; }
+        .session-list li { margin-bottom: 8px; }
+        .session-list button { max-width: 100%; padding: 8px 16px; white-space: normal; text-align: left; }
+        .account { margin-top: 20px; font-size: 0.9375rem; }
+        .board-live { display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 52px); padding: 0 16px 12px; }
+        .board-live header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+        .board-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .code { margin-right: 14px; font-size: 1.25rem; letter-spacing: 2px; }
+        #board-state { font-weight: bold; color: #166534; }
+        #board-state[data-live="false"] { color: #991b1b; }
+        #board-figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        #board-figures div { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 0.5rem; background-color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+        #board-figures span { font-weight: bold; color: #4b5563; }
+        #board-figures strong { font-size: 1.5rem; line-height: 1.3; }
+        #board-figures small { color: #4b5563; }
+        .board-tabs { display: grid; grid-template-columns: 1fr 1fr; flex: none; gap: 4px; width: min(420px, 100%); padding: 4px; border-radius: 0.75rem; background-color: #d1d5db; }
+        #board-list { flex: 1; min-height: 0; overflow-y: auto; }
+        #board .empty { padding: 24px; text-align: center; color: #4b5563; }
+        .question-card { display: grid; grid-template-columns: 210px 1fr; gap: 20px; margin-bottom: 12px; padding: 16px; border-radius: 0.75rem; background-color: #fff; }
+        .question-card h3 { font-size: 1.25rem; font-weight: bold; }
+        .question-card h4 { margin: 10px 0 4px; font-weight: bold; }
+        .question-card .type { color: #4b5563; }
+        .goal { margin-top: 4px; font-size: 0.9375rem; font-weight: bold; }
+        .solid { width: 130px; height: auto; }
+        .views { width: 100%; max-width: 210px; height: auto; }
+        .solid text, .views text { font-size: 11px; font-weight: bold; text-anchor: middle; fill: #374151; }
+        .split { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 7px; }
+        .split i { min-width: 6px; }
+        .split .right { background-color: #15803d; }
+        .split .fixed { background-color: #86c79b; }
+        .split .wrong { background-color: #b91c1c; }
+        .split .none { background-color: #d1d5db; }
+        .outcome { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin-top: 8px; }
+        .outcome div { padding-left: 10px; border-left: 5px solid #d1d5db; }
+        .outcome .right { border-color: #15803d; }
+        .outcome .fixed { border-color: #86c79b; }
+        .outcome .wrong { border-color: #b91c1c; }
+        .outcome dt { font-weight: bold; }
+        .outcome dd { overflow-wrap: anywhere; color: #374151; }
+        .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+        .work { padding: 10px; border: 2px solid #d1d5db; border-radius: 0.5rem; }
+        .work.right { border-color: #15803d; }
+        .work.wrong { border-color: #b91c1c; }
+        .work h5 { margin-bottom: 6px; font-weight: bold; }
+        .work.right h5 { color: #166534; }
+        .work.wrong h5 { color: #991b1b; }
+        .work ul { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+        .work li { padding: 1px 8px; border-radius: 9999px; background-color: #e5e7eb; font-weight: bold; }
+        .work li small { margin-left: 4px; font-weight: normal; }
+        .built { display: flex; align-items: center; gap: 8px; }
+        .built .solid { width: 110px; }
+        .heights { display: grid; grid-template-columns: repeat(3, 24px); }
+        .heights b { display: grid; width: 24px; height: 24px; margin: 0 -1px -1px 0; place-items: center; border: 1px solid #6b7280; }
+        .heights b.on { background-color: #facc15; }
+        .student-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; padding: 4px; }
+        .student-card { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 12px; border: 2px solid #d1d5db; border-radius: 0.75rem; background-color: #fff; text-align: left; }
+        .student-card.idle { border-style: dashed; border-color: #6b7280; }
+        .student-card.help { border-width: 5px; border-color: #b91c1c; }
+        .student-card > span:nth-child(n+3) { grid-column: 1 / -1; }
+        .student-card .seat { font-size: 1.25rem; font-weight: bold; }
+        .student-card .rate { align-self: center; justify-self: end; font-weight: bold; }
+        .student-card .flags { display: flex; gap: 6px; min-height: 24px; }
+        .student-card .flags b { padding: 0 8px; border-radius: 4px; background-color: #1f2937; color: #fff; font-size: 0.875rem; line-height: 24px; }
+        .student-card .bar { height: 8px; overflow: hidden; border-radius: 4px; background-color: #e5e7eb; }
+        .student-card .bar i { display: block; height: 100%; background-color: #1d4ed8; }
+        #detail-dialog.cover::backdrop { background: #1f2937; } /* 投影 QR code 時遮住看板上的答案 */
+        #detail-dialog { width: min(980px, calc(100vw - 24px)); }
+        .detail-item { padding: 12px 0; border-top: 1px solid #d1d5db; }
+        .big-code { margin: 8px 0; font-size: 3rem; font-weight: 900; letter-spacing: 6px; text-align: center; }
+        .invite-qr svg { width: min(320px, 70vw); height: auto; margin: 0 auto; }
+        .btn-challenge.danger { border-color: #b91c1c; color: #991b1b; }
+        @media (max-width: 767px) {
+            .board-live { height: auto; }
+            #board-list { overflow: visible; }
+            #board-figures { grid-template-columns: 1fr 1fr; }
+            .question-card { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -3728,15 +3850,22 @@ void main() {
             <p class="free-only mt-1 md:mt-2 text-sm md:text-lg text-gray-600">點擊建造格堆疊方塊，觀察立體模型和三視圖的變化。</p>
             <div class="mode-tabs" role="group" aria-label="選擇模式">
                 <button type="button" class="mode-tab" data-mode-target="free" aria-pressed="true">自由堆疊</button>
-                <button type="button" class="mode-tab" data-mode-target="draw" aria-pressed="false"><span>看立體</span><span>畫三視圖</span></button>
-                <button type="button" class="mode-tab" data-mode-target="build" aria-pressed="false"><span>看三視圖</span><span>堆積木</span></button>
+                <button type="button" class="mode-tab" data-mode-target="draw" aria-pressed="false"><b>挑戰一</b><span>看立體</span><span>畫三視圖</span></button>
+                <button type="button" class="mode-tab" data-mode-target="build" aria-pressed="false"><b>挑戰二</b><span>看三視圖</span><span>堆積木</span></button>
+                <button type="button" class="mode-tab" data-mode-target="adjust" aria-pressed="false"><b>挑戰三</b><span>視圖不變</span><span>加減積木</span></button>
+            </div>
+            <div class="class-row">
+                <span id="class-status" role="status"></span>
+                <button type="button" id="btn-join" class="btn-small">加入課堂</button>
+                <button type="button" id="btn-teacher" class="btn-small">老師看板</button>
             </div>
         </header>
 
         <div id="challenge-bar">
             <div id="challenge-text">
-                <div id="challenge-title"><span id="challenge-count"></span><span id="level"></span><button type="button" id="btn-record" class="btn-small">我的紀錄</button></div>
+                <div id="challenge-title"><span id="challenge-name"></span><span id="challenge-count"></span><span id="level"></span><button type="button" id="btn-record" class="btn-small">我的紀錄</button></div>
                 <div id="challenge-message" role="status"></div>
+                <strong id="adjust-count"></strong>
             </div>
             <button type="button" id="btn-skip" class="btn-challenge">換一題</button>
             <button type="button" class="btn-challenge btn-sure" data-sure="2">很確定</button>
@@ -3831,6 +3960,27 @@ void main() {
             <button type="button" id="btn-share-close" class="btn-challenge primary">關閉</button>
         </div>
     </dialog>
+
+    <dialog id="join-dialog" aria-labelledby="join-heading">
+        <form id="join-form" autocomplete="off">
+            <h2 id="join-heading">加入課堂</h2>
+            <p>加入後，你的作答會自動傳給老師。只傳座號，不傳姓名。</p>
+            <label>課堂代碼<input id="join-code" maxlength="8" autocapitalize="characters" spellcheck="false"></label>
+            <label>座號<input id="join-seat" inputmode="numeric" maxlength="2"></label>
+            <p id="join-message" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="button" id="btn-leave" class="btn-challenge">離開課堂</button>
+                <button type="button" id="btn-join-cancel" class="btn-challenge">取消</button>
+                <button type="submit" id="btn-join-go" class="btn-challenge primary">加入</button>
+            </div>
+        </form>
+    </dialog>
+
+    <main id="board">
+        <div class="board-top"><button type="button" class="btn-small" data-act="exit">回練習畫面</button></div>
+        <div id="board-page"></div>
+    </main>
+    <dialog id="detail-dialog" aria-labelledby="detail-heading"></dialog>
 
     <script type="module">
         const { THREE, OrbitControls } = ThreeVendor;
@@ -3970,9 +4120,10 @@ void main() {
             
             document.getElementById('btn-clear-all').addEventListener('click', () => {
                  finishHandAnimation();
-                 if (mode === 'build') clearResult();
-                 heightMap = [ [0,0,0], [0,0,0], [0,0,0] ];
+                 if (mode !== 'free') clearResult();
+                 heightMap = mode === 'adjust' ? copyMap(challenges.adjust.map) : emptyMap();
                  updateBuilderGridVisuals();
+                 updateChallengeBar();
                  regenerateAllBlocks();
             });
             
@@ -4024,6 +4175,7 @@ void main() {
         }
 
         function handleBuilderClick(x, z) {
+            if (mode === 'adjust') { adjustBlock(x, z); return; }
             if (mode === 'build') clearResult();
             finishHandAnimation(); // 連續快點時，先讓上一塊直接就定位
             let currentHeight = heightMap[x][z];
@@ -4037,6 +4189,26 @@ void main() {
             else takeAwayWithHand(x, z);
         }
 
+        // 挑戰三：每點一下加（或拿）一塊；到頂或拿完後再點，回到題目原來的層數
+        function adjustBlock(x, z) {
+            const c = challenges.adjust, before = heightMap[x][z], original = c.map[x][z];
+            const limit = c.goal === 'add' ? maxStackHeight : 0;
+            clearResult();
+            finishHandAnimation();
+            if (original === limit) {
+                c.message = c.goal === 'add' ? '這一格已經 3 層，不能再加了。' : '這一格沒有積木可以拿。';
+                updateChallengeBar();
+                return;
+            }
+            const next = before === limit ? original : before + (c.goal === 'add' ? 1 : -1);
+            heightMap[x][z] = next;
+            updateBuilderGridVisuals();
+            updateChallengeBar();
+            if (next === before + 1) placeWithHand(x, before, z);
+            else if (next < before) takeAwayWithHand(x, z, next);
+            else regenerateAllBlocks();
+        }
+
         function updateBuilderGridVisuals() {
             for(let x = 0; x < gridSize; x++) {
                 for (let z = 0; z < gridSize; z++) {
@@ -4045,6 +4217,9 @@ void main() {
                     const height = heightMap[x][z];
                     const percentage = (height / maxStackHeight) * 100;
                     indicator.style.height = `${percentage}%`;
+                    const change = mode === 'adjust' ? height - challenges.adjust.map[x][z] : 0;
+                    if (change) cell.dataset.change = change > 0 ? `+${change}` : `−${-change}`;
+                    else delete cell.dataset.change;
                     indicator.style.backgroundColor = `${currentColor}b3`; // 70% opacity in hex
                 }
             }
@@ -4335,9 +4510,9 @@ void main() {
             startHandAnimation('place', [cube], () => draw2DViews());
         }
 
-        function takeAwayWithHand(x, z) {
+        function takeAwayWithHand(x, z, fromLayer = 0) {
             if (prefersReducedMotion()) { regenerateAllBlocks(); return; }
-            const stack = blocksGroup.children.filter(b => b.userData.x === x && b.userData.z === z);
+            const stack = blocksGroup.children.filter(b => b.userData.x === x && b.userData.z === z && b.userData.y >= fromLayer);
             startHandAnimation('take', stack, () => regenerateAllBlocks());
         }
 
@@ -4530,20 +4705,26 @@ void main() {
         }
         
         // --- 挑戰模式 ---
-        // draw：看立體，畫三視圖　build：看三視圖，堆積木
+        // draw：看立體，畫三視圖　build：看三視圖，堆積木　adjust：三視圖不變，加入或拿走最多積木
+        const CHALLENGE_MODES = ['draw', 'build', 'adjust'];
+        const TYPE_NAMES = { draw: '看立體畫三視圖', build: '看三視圖堆積木', adjust: '視圖不變加減積木' };
+        const CHALLENGE_NAMES = { draw: '挑戰一', build: '挑戰二', adjust: '挑戰三' };
+        const GOAL_NAMES = { add: '加入', take: '拿走' };
         const VIEWS = ['front', 'top', 'right'];
         const VIEW_NAMES = { front: '前視圖', top: '上視圖', right: '右視圖' };
         const ORDINALS = ['一', '二', '三'];
         const viewDivs = { front: frontViewDiv, top: topViewDiv, right: rightViewDiv };
+        const copyMap = map => map.map(column => [...column]);
         const emptyMap = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
         const emptyGrid = () => [[false, false, false], [false, false, false], [false, false, false]];
         const sameGrid = (a, b) => a.every((row, i) => row.every((v, j) => v === b[i][j]));
 
-        const savedMaps = { free: emptyMap(), draw: emptyMap(), build: emptyMap() };
-        const newChallenge = extra => ({ number: 0, solved: 0, level: 1, streak: 0, answer: null, result: null, message: '', shown: null, record: null, asking: false, shared: false, ...extra });
+        const savedMaps = { free: emptyMap(), draw: emptyMap(), build: emptyMap(), adjust: emptyMap() };
+        const newChallenge = extra => ({ number: 0, solved: 0, level: 1, streak: 0, answer: null, result: null, message: '', shown: null, record: null, asking: false, shared: false, assigned: 0, logKey: '', ...extra });
         const challenges = { // result：null 尚未對答案、'right'、'wrong'
             draw: newChallenge({ paint: null, unlocked: false }),
-            build: newChallenge({ unlocked: true })
+            build: newChallenge({ unlocked: true }),
+            adjust: newChallenge({ unlocked: true, goal: 'add', best: 0, solutions: [] })
         };
 
         // 由每格高度求視圖；[列][行]，列由上到下、行由左到右
@@ -4606,6 +4787,31 @@ void main() {
             }
         }
 
+        // 只加入（或只拿走）積木而三視圖不變時，最多幾塊，以及做得到的堆法
+        function bestAdjust(goal, map) {
+            const allowed = solutionsOf(viewsOf(map)).filter(found => found.every((column, x) => column.every((h, z) => goal === 'add' ? h >= map[x][z] : h <= map[x][z])));
+            const change = found => Math.abs(blocksIn(found) - blocksIn(map));
+            const best = Math.max(...allowed.map(change));
+            return { best, solutions: allowed.filter(found => change(found) === best) };
+        }
+
+        const ADJUST_RANGE = [null, [1, 2], [1, 3], [2, 4], [3, 6]]; // 各難度最多可加減的塊數
+
+        function makeAdjustQuestion(levelNumber, previous) {
+            const level = LEVELS[levelNumber], [low, high] = ADJUST_RANGE[levelNumber];
+            const goal = Math.random() < 0.5 ? 'add' : 'take';
+            const randomInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+            for (;;) {
+                const map = emptyMap();
+                [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5).slice(0, randomInt(...level.cells))
+                    .forEach(i => { map[i % 3][Math.floor(i / 3)] = randomInt(1, level.max); });
+                if (previous && JSON.stringify(previous) === JSON.stringify(map)) continue;
+                if (!map.flat().includes(level.max) || !isReadable(map)) continue;
+                const { best, solutions } = bestAdjust(goal, map);
+                if (best >= low && best <= high && solutions.length <= 12) return { goal, map };
+            }
+        }
+
         // --- 錯誤想法 ---
         const flipSides = grid => grid.map(row => [...row].reverse());
         const turnLeft = grid => grid.map((row, i) => row.map((v, j) => grid[j][2 - i]));
@@ -4622,7 +4828,10 @@ void main() {
             nearest: { name: '只畫了最靠近的一排', tip: '後面比較高的積木，看得到就要畫。' },
             otherSide: { name: '畫成從別的方向看到的樣子', tip: '先確定自己站在哪一邊，再開始畫。' },
             heights: { name: '層數不符', tip: '每一行都看最高的那一疊有幾層。' },
-            places: { name: '上視圖的位置不符', tip: '先用上視圖決定哪些位置有積木，再決定高度。' }
+            places: { name: '上視圖的位置不符', tip: '先用上視圖決定哪些位置有積木，再決定高度。' },
+            notMost: { name: '還沒到最多', tip: '一格一格檢查：這裡再加或再拿一塊，三個視圖會變嗎？' },
+            addChanged: { name: '加了會改變視圖的積木', tip: '加之前先看前視圖和右視圖，這一行、這一排最高可以幾層。' },
+            takeChanged: { name: '拿走了撐住視圖的積木', tip: '每一行、每一排都要留一疊最高的，上視圖的每一格也至少留一塊。' }
         };
 
         // 這個視圖的錯，最像哪一種想法
@@ -4659,7 +4868,7 @@ void main() {
 
         function saveRecords() {
             const progress = {};
-            ['draw', 'build'].forEach(m => { const { solved, level, streak } = challenges[m]; progress[m] = { solved, level, streak }; });
+            CHALLENGE_MODES.forEach(m => { const { solved, level, streak } = challenges[m]; progress[m] = { solved, level, streak }; });
             try { localStorage.setItem(STORE_KEY, JSON.stringify({ records: records.slice(-200), progress })); } catch (e) { /* 無法儲存時照常使用 */ }
         }
 
@@ -4668,7 +4877,7 @@ void main() {
                 const saved = JSON.parse(localStorage.getItem(STORE_KEY));
                 if (!saved) return;
                 records = (Array.isArray(saved.records) ? saved.records : []).filter(x => x && Array.isArray(x.ideas) && Array.isArray(x.tests));
-                ['draw', 'build'].forEach(m => {
+                CHALLENGE_MODES.forEach(m => {
                     const p = (saved.progress || {})[m] || {}, c = challenges[m];
                     c.solved = Math.max(0, Math.floor(Number(p.solved)) || 0);
                     c.level = Math.min(4, Math.max(1, Math.floor(Number(p.level)) || 1));
@@ -4684,7 +4893,7 @@ void main() {
                 x.tests.forEach(idea => { if (x.first && !x.ideas.includes(idea)) delete active[idea]; });
                 x.ideas.forEach(idea => { active[idea] = (active[idea] || 0) + 1; });
             });
-            return Object.keys(active).filter(idea => idea in IDEAS && !['heights', 'places'].includes(idea))
+            return Object.keys(active).filter(idea => idea in IDEAS && !['heights', 'places', 'notMost', 'addChanged', 'takeChanged'].includes(idea))
                 .sort((a, b) => active[b] - active[a])[0] || null;
         }
 
@@ -4696,7 +4905,7 @@ void main() {
                 tests: Object.keys(IDEAS).filter(idea => testsIdea(idea, mode, c.map, c.answer))
             };
             records.push(c.record);
-            if (c.shared) return; // 同學出的題目難度不一，不影響升降
+            if (c.shared || c.assigned) return; // 同學或老師出的題目難度不一，不影響升降
             c.streak = isRight ? Math.max(0, c.streak) + 1 : Math.min(0, c.streak) - 1;
             c.levelChange = 0;
             if (Math.abs(c.streak) >= 2) {
@@ -4754,11 +4963,15 @@ void main() {
                 button.textContent = '確定清除？再按一次';
                 return;
             }
-            records = [];
-            ['draw', 'build'].forEach(m => { Object.assign(challenges[m], { number: 0, solved: 0, level: 1, streak: 0, levelChange: 0 }); });
-            try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 同上 */ }
+            resetProgress();
             document.getElementById('record-dialog').close();
             if (mode !== 'free') newQuestion();
+        }
+
+        function resetProgress() {
+            records = [];
+            CHALLENGE_MODES.forEach(m => { Object.assign(challenges[m], { number: 0, solved: 0, level: 1, streak: 0, levelChange: 0, answer: null }); });
+            try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 同上 */ }
         }
 
         // --- 出題給同學：題目寫在連結裡，不需要伺服器 ---
@@ -4766,13 +4979,23 @@ void main() {
         const CODE_SHIFT = [2, 1, 3, 1, 2, 3, 3, 2, 1]; // 讓連結上看不出層數
         const encodeMap = map => CODE_SHIFT.map((shift, i) => 'kmtw'[(map[i % 3][Math.floor(i / 3)] + shift) % 4]).join('');
 
+        const questionCode = (type, map, goal) => `${type === 'adjust' ? goal : type}-${encodeMap(map)}`;
+        const decoded = new Map(); // 看板會反覆讀同一題
+
         function decodeQuestion(hash) {
-            const match = /^#(draw|build)-([kmtw]{9})$/.exec(hash);
+            if (!decoded.has(hash)) decoded.set(hash, readQuestion(hash));
+            return decoded.get(hash);
+        }
+
+        function readQuestion(hash) {
+            const match = /^#(draw|build|add|take)-([kmtw]{9})$/.exec(hash);
             if (!match) return null;
             const map = emptyMap();
             [...match[2]].forEach((letter, i) => { map[i % 3][Math.floor(i / 3)] = ('kmtw'.indexOf(letter) - CODE_SHIFT[i] + 4) % 4; });
-            if (!map.flat().some(Boolean) || (match[1] === 'draw' && !isReadable(map))) return null;
-            return { type: match[1], map };
+            if (!map.flat().some(Boolean) || (match[1] !== 'build' && !isReadable(map))) return null;
+            if (match[1] === 'draw' || match[1] === 'build') return { type: match[1], map };
+            const question = { type: 'adjust', goal: match[1], map, ...bestAdjust(match[1], map) };
+            return question.best ? question : null;
         }
 
         function openShareDialog() {
@@ -4820,7 +5043,7 @@ void main() {
                 savedMaps[mode] = heightMap;
                 switchModeUI(shared.type);
             }
-            newQuestion(shared.map);
+            newQuestion(shared);
         }
 
         function setMode(next) {
@@ -4829,7 +5052,7 @@ void main() {
             finishHandAnimation();
             savedMaps[mode] = heightMap;
             switchModeUI(next);
-            if (mode !== 'free' && !challenges[mode].answer) { newQuestion(); return; }
+            if (mode !== 'free' && !challenges[mode].answer) { newQuestion(null, true); return; }
             heightMap = savedMaps[mode];
             showCurrent();
         }
@@ -4845,14 +5068,27 @@ void main() {
             if (mode === 'draw') setStyle('solid');
         }
 
-        function newQuestion(sharedMap) {
+        function newQuestion(shared, onlyThisMode) {
             finishHandAnimation();
             hideTick();
+            const isShared = !!shared?.map;
+            const wasAssigned = mode !== 'free' && challenges[mode].assigned > 0;
+            const assigned = isShared ? null : nextAssigned(onlyThisMode); // 老師出的題目先做
+            if (assigned && assigned.type !== mode) {
+                savedMaps[mode] = heightMap;
+                switchModeUI(assigned.type);
+            }
             const c = challenges[mode];
-            c.shared = Array.isArray(sharedMap);
-            if (!c.shared) c.number++;
-            c.focus = c.shared ? null : ideaToPractice(mode);
-            const map = c.shared ? sharedMap : makeQuestion(mode, c.level, c.answer, c.focus);
+            c.shared = isShared;
+            c.assigned = assigned ? assigned.index : 0;
+            c.logKey = assigned ? `a${assigned.index}` : `t${Date.now().toString(36)}`;
+            const isOwn = !c.shared && !c.assigned;
+            if (isOwn) c.number++;
+            c.focus = isOwn ? ideaToPractice(mode) : null;
+            const given = c.shared ? shared : assigned;
+            const question = given || (mode === 'adjust' ? makeAdjustQuestion(c.level, c.map) : { map: makeQuestion(mode, c.level, c.answer, c.focus) });
+            const { map } = question;
+            if (mode === 'adjust') Object.assign(c, { goal: question.goal }, bestAdjust(question.goal, map));
             c.map = map;
             c.answer = viewsOf(map);
             Object.assign(c, { result: null, shown: null, record: null, asking: false, counted: false, ideas: [] });
@@ -4861,6 +5097,9 @@ void main() {
                 c.unlocked = false;
                 heightMap = map;
                 c.message = '從前面、上面、右邊看，各會看到什麼？在格子上塗出來。';
+            } else if (mode === 'adjust') {
+                heightMap = copyMap(map);
+                c.message = c.goal === 'add' ? '三個視圖都不能變，最多可以再加入幾塊積木？點建造格加上去。' : '三個視圖都不能變，最多可以拿走幾塊積木？點建造格拿走。';
             } else {
                 heightMap = emptyMap();
                 c.message = '堆出一組積木，讓三個視圖都和題目一樣。';
@@ -4868,6 +5107,12 @@ void main() {
             if (c.levelChange > 0) c.message = `連續答對，題目變難了！${c.message}`;
             if (c.levelChange < 0) c.message = `先換簡單一點的，把方法想清楚。${c.message}`;
             c.levelChange = 0;
+            if (wasAssigned && isOwn && !unfinishedAssigned().length) c.message = `老師出的題目都完成了！接著是隨機練習。${c.message}`;
+            if (klass) {
+                if (assigned) klass.last = assigned.index;
+                saveClass();
+                reportSoon();
+            }
             showCurrent();
         }
 
@@ -5002,11 +5247,16 @@ void main() {
                 btn.disabled = cameraLocked && btn.dataset.view !== 'iso';
                 btn.title = btn.disabled ? '對答案後才能轉到這一面' : '';
             });
+            document.getElementById('btn-clear-all').textContent = mode === 'adjust' ? '回到原來的積木' : '全部清除';
+            document.getElementById('adjust-count').textContent = '';
             if (mode === 'free') return;
             const c = challenges[mode];
+            if (mode === 'adjust') document.getElementById('adjust-count').textContent = `目前${GOAL_NAMES[c.goal]} ${Math.abs(blocksIn(heightMap) - blocksIn(c.map))} 塊`;
+            document.getElementById('challenge-name').textContent = `${CHALLENGE_NAMES[mode]}：${TYPE_NAMES[mode]}`;
             document.getElementById('challenge-bar').dataset.result = c.result || '';
-            document.getElementById('challenge-count').textContent = `${c.shared ? '同學出的題目' : `第 ${c.number} 題`}・已答對 ${c.solved} 題`;
-            document.getElementById('level').textContent = c.shared ? '' : `難度 ${'●'.repeat(c.level)}${'○'.repeat(4 - c.level)}`;
+            document.getElementById('challenge-count').textContent = c.assigned ? `老師出的第 ${c.assigned} 題，共 ${klass.set.length} 題`
+                : `${c.shared ? '同學出的題目' : `第 ${c.number} 題`}・已答對 ${c.solved} 題`;
+            document.getElementById('level').textContent = c.shared || c.assigned ? '' : `難度 ${'●'.repeat(c.level)}${'○'.repeat(4 - c.level)}`;
             document.getElementById('level').setAttribute('aria-label', `難度 ${c.level}，最高 4`);
             document.getElementById('challenge-message').textContent = c.message;
             document.getElementById('btn-check').textContent = c.result === 'right' ? '下一題' : '對答案';
@@ -5014,15 +5264,17 @@ void main() {
             const show = (id, visible) => { document.getElementById(id).style.display = visible ? '' : 'none'; };
             document.querySelectorAll('.btn-sure').forEach(btn => { btn.style.display = c.asking ? '' : 'none'; });
             show('btn-check', !c.asking);
-            show('btn-skip', !isRight && !c.asking);
-            show('btn-solutions', isRight && mode === 'build' && !isBrowsing && c.solutions.length > 1);
+            show('btn-skip', !isRight && !c.asking && (!c.assigned || unfinishedAssigned().length > 1));
+            document.getElementById('btn-skip').textContent = c.assigned ? '先跳過' : '換一題';
+            show('btn-solutions', isRight && mode !== 'draw' && !isBrowsing && c.solutions.length > 1);
+            document.getElementById('btn-solutions').textContent = mode === 'adjust' ? '看所有拿法' : '看所有堆法';
             show('btn-solution-prev', isBrowsing);
             show('btn-solution-next', isBrowsing);
         }
 
         function drawChallengeViews() {
             const c = challenges[mode];
-            const current = mode === 'build' && c.result ? viewsOf(heightMap) : null;
+            const current = mode !== 'draw' && c.result ? viewsOf(heightMap) : null;
             VIEWS.forEach(name => {
                 const div = viewDivs[name];
                 if (div.children.length !== 9 || div.dataset.kind !== mode) {
@@ -5068,7 +5320,7 @@ void main() {
             const c = challenges[mode];
             if (c.result === 'right') { newQuestion(); return; }
             finishHandAnimation();
-            const reminder = mode === 'draw' ? missingViews(c) : heightMap.flat().some(Boolean) ? '' : '還沒有積木。先點建造格堆堆看，再對答案。';
+            const reminder = mode === 'draw' ? missingViews(c) : mode === 'adjust' ? (JSON.stringify(heightMap) === JSON.stringify(c.map) ? `還沒有${GOAL_NAMES[c.goal]}積木。這一題至少可以${GOAL_NAMES[c.goal]} 1 塊，找找看。` : '') : heightMap.flat().some(Boolean) ? '' : '還沒有積木。先點建造格堆堆看，再對答案。';
             if (reminder) {
                 c.message = reminder;
                 updateChallengeBar();
@@ -5088,7 +5340,7 @@ void main() {
             const c = challenges[mode];
             const isFirst = !c.record;
             c.asking = false;
-            if (mode === 'draw') checkDrawing(c); else checkBuilding(c);
+            ({ draw: checkDrawing, build: checkBuilding, adjust: checkAdjusting })[mode](c);
             if (isFirst) {
                 recordFirstCheck(c, sure);
                 if (c.result === 'wrong' && sure === 2) c.message = `你很確定，但有地方和答案不同。${c.message}`;
@@ -5099,6 +5351,7 @@ void main() {
             }
             if (c.result === 'right' && !c.counted) { c.counted = true; c.solved++; }
             saveRecords();
+            logAttempt(c, sure);
             updateChallengeBar();
             applyCameraLimits();
             drawChallengeViews();
@@ -5157,6 +5410,25 @@ void main() {
                 + (name === 'right' ? '（從右邊看，左手邊是立體的前面。）' : '');
         }
 
+        function checkAdjusting(c) {
+            const now = viewsOf(heightMap), verb = GOAL_NAMES[c.goal];
+            const changed = VIEWS.filter(name => !sameGrid(now[name], c.answer[name]));
+            const count = Math.abs(blocksIn(heightMap) - blocksIn(c.map));
+            const isRight = !changed.length && count === c.best;
+            c.result = isRight ? 'right' : 'wrong';
+            c.ideas = isRight ? [] : [changed.length ? `${c.goal}Changed` : 'notMost'];
+            if (changed.length) {
+                const from = { front: '前面', top: '上面', right: '右邊' }[changed[0]];
+                c.message = `${VIEW_NAMES[changed[0]]}變了。從${from}看，哪一塊${verb}後會${c.goal === 'add' ? '多' : '少'}出一格？`;
+            } else if (!isRight) {
+                c.message = `三個視圖都沒變！不過還沒到最多。還有哪個位置可以再${verb}？`;
+            } else {
+                c.mine = JSON.stringify(heightMap);
+                c.message = `答對了！最多可以${verb} ${count} 塊，三個視圖都不變。`
+                    + (c.solutions.length > 1 ? `共有 ${c.solutions.length} 種拿法，想想看還能拿哪裡？` : `想想看，再${verb}一塊會改變哪個視圖？`);
+            }
+        }
+
         const blocksIn = map => map.flat().reduce((a, b) => a + b, 0);
 
         // 所有符合這組三視圖的堆法，用最少塊的排在前面
@@ -5179,7 +5451,7 @@ void main() {
         }
 
         function showSolution(index) {
-            const c = challenges.build, count = c.solutions.length;
+            const c = challenges[mode], count = c.solutions.length;
             finishHandAnimation();
             hideTick();
             c.shown = (index + count) % count;
@@ -5188,7 +5460,8 @@ void main() {
             const notes = [];
             if (blocksIn(map) === blocksIn(c.solutions[0])) notes.push('最少');
             if (JSON.stringify(map) === c.mine) notes.push('你的堆法');
-            c.message = `第 ${c.shown + 1} 種（共 ${count} 種）：用 ${blocksIn(map)} 塊${notes.length ? `，${notes.join('、')}` : ''}。上視圖的數字是每格的層數。`;
+            if (mode === 'adjust') c.message = `第 ${c.shown + 1} 種拿法（共 ${count} 種）：拿走 ${c.best} 塊，剩 ${blocksIn(map)} 塊${JSON.stringify(map) === c.mine ? '，你的拿法' : ''}。上視圖的數字是每格的層數。`;
+            else c.message = `第 ${c.shown + 1} 種（共 ${count} 種）：用 ${blocksIn(map)} 塊${notes.length ? `，${notes.join('、')}` : ''}。上視圖的數字是每格的層數。`;
             updateBuilderGridVisuals();
             regenerateAllBlocks();
             updateChallengeBar();
@@ -5205,6 +5478,770 @@ void main() {
             const rad = THREE.MathUtils.degToRad;
             controls.minAzimuthAngle = rad(22); controls.maxAzimuthAngle = rad(68);
             controls.minPolarAngle = rad(35); controls.maxPolarAngle = rad(68);
+        }
+
+        // --- 課堂：學生用代碼和座號加入，作答自動傳給老師（只有座號，沒有姓名）---
+        // 沿用形成性評量的 Firebase 專案與 eq_classes 規則：學生只能寫自己的座號，只有開課的老師讀得到全班
+        const FIREBASE = {
+            version: '10.12.2', collection: 'eq_classes', app: 'three-view',
+            config: {
+                apiKey: 'AIzaSyD23OUzbSu2Je_ljhuzZHPnF8sKNw8Elow', authDomain: 'prime-challenge-9dafb.firebaseapp.com',
+                projectId: 'prime-challenge-9dafb', storageBucket: 'prime-challenge-9dafb.firebasestorage.app',
+                messagingSenderId: '1046327881501', appId: '1:1046327881501:web:e33a3f1c08334fb796fbf4'
+            }
+        };
+        const CLASS_KEY = 'three-view-class-v1';
+        const LOG_LIMIT = 75;      // 規則上限 80 題
+        const ATTEMPT_LIMIT = 8;   // 每題保留第一次和最近幾次作法
+        let klass = null;          // { code, seat, name, set, log, last }
+        let classState = 'off';    // off、wait、on、offline、closed、taken
+        let reportTimer = 0;
+        let studentLink = null;
+
+        const loadFirebase = names => Promise.all(names.map(name => import(`https://www.gstatic.com/firebasejs/${FIREBASE.version}/firebase-${name}.js`)));
+
+        function connectStudent() {
+            studentLink ||= (async () => {
+                const [App, Auth, Store] = await loadFirebase(['app', 'auth', 'firestore-lite']);
+                const app = App.getApps().find(a => a.name === 'three-view-student') || App.initializeApp(FIREBASE.config, 'three-view-student');
+                const auth = Auth.getAuth(app);
+                await auth.authStateReady();
+                if (!auth.currentUser) await Auth.signInAnonymously(auth);
+                return { Store, db: Store.getFirestore(app), uid: auth.currentUser.uid };
+            })().catch(error => { studentLink = null; throw error; });
+            return studentLink;
+        }
+
+        const encodePaint = paint => VIEWS.map(name => paint[name].flat().map(Number).join('')).join('-');
+        const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+        const cleanSet = set => (Array.isArray(set) ? set : []).filter(q => typeof q === 'string' && decodeQuestion(`#${q}`));
+
+        function saveClass() {
+            try {
+                if (klass) localStorage.setItem(CLASS_KEY, JSON.stringify(klass));
+                else localStorage.removeItem(CLASS_KEY);
+            } catch (e) { /* 無法儲存時照常使用 */ }
+        }
+
+        function loadClass() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(CLASS_KEY));
+                if (!saved || !/^[A-Z0-9]{4,8}$/.test(saved.code) || !(saved.seat >= 1 && saved.seat <= 99)) return;
+                klass = { code: saved.code, seat: Number(saved.seat), name: String(saved.name || ''), set: cleanSet(saved.set), log: isObject(saved.log) ? saved.log : {}, last: Number(saved.last) || 0 };
+                classState = 'wait';
+            } catch (e) { klass = null; }
+        }
+
+        function showClassStatus() {
+            const text = {
+                wait: '連線中…', on: '作答會自動傳給老師', offline: '暫時連不上，作答先存在這台裝置，連上後會補傳',
+                closed: '老師已結束這堂課，作答不再傳送', taken: '這個座號正由其他裝置使用，請告訴老師'
+            }[classState];
+            const status = document.getElementById('class-status');
+            status.dataset.state = classState;
+            status.textContent = klass ? `課堂 ${klass.code}・${klass.seat} 號：${text}` : '';
+            document.getElementById('btn-join').textContent = klass ? '更換或離開課堂' : '加入課堂';
+        }
+
+        function reportBody(Store, uid) {
+            const items = Object.values(klass.log);
+            const c = mode === 'free' ? null : challenges[mode];
+            return {
+                uid, seat: klass.seat, done: klass.log,
+                doneN: klass.set.filter((q, i) => klass.log[`a${i + 1}`]?.r).length, total: klass.set.length,
+                ok: items.filter(x => x.r).length, wrong: items.reduce((sum, x) => sum + x.n - (x.r ? 1 : 0), 0),
+                where: { mode, key: c?.logKey || '' }, wrongBy: {}, last: Store.serverTimestamp()
+            };
+        }
+
+        async function sendReport() {
+            clearTimeout(reportTimer);
+            reportTimer = 0;
+            const target = klass;
+            if (!target) return;
+            try {
+                const { Store, db, uid } = await connectStudent();
+                if (klass !== target) return;
+                const body = reportBody(Store, uid);
+                await Store.setDoc(Store.doc(db, FIREBASE.collection, target.code, 'students', String(target.seat)), body, { mergeFields: Object.keys(body) });
+                if (klass === target) classState = 'on';
+            } catch (error) {
+                if (klass !== target) return;
+                classState = 'offline';
+                if (error.code === 'permission-denied') {
+                    classState = await refusalReason(target);
+                    if (klass !== target) return;
+                } else if (!reportTimer) reportTimer = setTimeout(sendReport, 20000);
+            }
+            showClassStatus();
+        }
+
+        async function refusalReason(target) {
+            try {
+                const { Store, db } = await connectStudent();
+                const found = await Store.getDoc(Store.doc(db, FIREBASE.collection, target.code));
+                return !found.exists() || found.data().active === false ? 'closed' : 'taken';
+            } catch (e) { return 'offline'; }
+        }
+
+        function reportSoon(delay = 1200) {
+            if (!klass || classState === 'closed' || classState === 'taken') return;
+            clearTimeout(reportTimer);
+            reportTimer = setTimeout(sendReport, delay);
+        }
+
+        // 每次對答案記一筆：題目、學生畫的格子或堆的積木、對錯、想法、信心
+        function logAttempt(c, sure) {
+            if (!klass) return;
+            const entry = klass.log[c.logKey] ||= { q: questionCode(mode, c.map, c.goal), at: Date.now(), s: sure ?? 1, n: 0, r: 0, f: 0, w: [] };
+            const work = mode === 'draw' ? encodePaint(c.paint) : encodeMap(heightMap);
+            if (entry.w.length && entry.w[entry.w.length - 1].d === work) return; // 沒有改就再按一次，不重複計算
+            const isRight = c.result === 'right' ? 1 : 0;
+            entry.n++;
+            if (entry.n === 1) entry.f = isRight;
+            entry.r = isRight || entry.r;
+            entry.w.push({ d: work, r: isRight, i: [...c.ideas], t: Date.now() });
+            if (entry.w.length > ATTEMPT_LIMIT) entry.w.splice(1, 1);
+            const extras = Object.keys(klass.log).filter(key => key[0] !== 'a').sort((a, b) => klass.log[a].at - klass.log[b].at);
+            while (Object.keys(klass.log).length > LOG_LIMIT && extras.length) delete klass.log[extras.shift()];
+            saveClass();
+            reportSoon(300);
+        }
+
+        const unfinishedAssigned = () => !klass ? [] : klass.set.map((q, i) => ({ index: i + 1, ...decodeQuestion(`#${q}`) })).filter(x => !klass.log[`a${x.index}`]?.r);
+
+        // 老師出的題目中，下一個還沒答對的；跳過的題目會再輪回來
+        function nextAssigned(onlyThisMode) {
+            const left = unfinishedAssigned().filter(x => !onlyThisMode || x.type === mode);
+            return left.find(x => x.index > klass.last) || left[0] || null;
+        }
+
+        async function joinClass(code, seat) {
+            const { Store, db, uid } = await connectStudent();
+            const found = await Store.getDoc(Store.doc(db, FIREBASE.collection, code));
+            if (!found.exists() || found.data().app !== FIREBASE.app) throw new Error('找不到這個課堂代碼，請再確認一次。');
+            const session = found.data();
+            if (session.active === false) throw new Error('這堂課已經結束了。');
+            const seatRef = Store.doc(db, FIREBASE.collection, code, 'students', String(seat));
+            let mine = null;
+            try { mine = await Store.getDoc(seatRef); } catch (error) {
+                if (error.code !== 'permission-denied') throw error;
+                throw new Error(`${seat} 號已經有人使用。請確認座號；如果是換了裝置，請老師在看板上「重設座號」。`);
+            }
+            const isSame = klass && klass.code === code && klass.seat === seat;
+            const remoteLog = mine.exists() && isObject(mine.data().done) ? mine.data().done : {};
+            if (klass && klass.seat !== seat) resetProgress(); // 換人用這台裝置
+            klass = { code, seat, name: String(session.name || ''), set: cleanSet(session.set), log: isSame ? { ...remoteLog, ...klass.log } : remoteLog, last: 0 };
+            classState = 'wait';
+            saveClass();
+            startClassWork();
+            await sendReport();
+        }
+
+        function startClassWork() {
+            document.querySelectorAll('dialog[open]').forEach(d => d.close());
+            finishHandAnimation();
+            savedMaps[mode] = heightMap;
+            if (mode === 'free') switchModeUI('draw');
+            newQuestion();
+            showClassStatus();
+        }
+
+        function openJoinDialog() {
+            const wanted = new URLSearchParams(location.search).get('c') || '';
+            document.getElementById('join-code').value = /^[A-Za-z0-9]{4,8}$/.test(wanted) ? wanted.toUpperCase() : klass?.code || '';
+            document.getElementById('join-seat').value = '';
+            document.getElementById('join-message').textContent = '';
+            document.getElementById('btn-leave').hidden = !klass;
+            document.getElementById('join-dialog').showModal();
+            document.getElementById(document.getElementById('join-code').value ? 'join-seat' : 'join-code').focus();
+        }
+
+        async function onJoinSubmit(event) {
+            event.preventDefault();
+            const code = document.getElementById('join-code').value.trim().toUpperCase();
+            const seat = document.getElementById('join-seat').value.trim();
+            const message = document.getElementById('join-message'), button = document.getElementById('btn-join-go');
+            if (!/^[A-Z0-9]{4,8}$/.test(code)) { message.textContent = '課堂代碼是 4 到 8 個英文字母或數字。'; return; }
+            if (!/^[1-9][0-9]?$/.test(seat)) { message.textContent = '座號請填 1 到 99。'; return; }
+            message.textContent = '連線中…';
+            button.disabled = true;
+            try { await joinClass(code, Number(seat)); } catch (error) {
+                message.textContent = error.code || error instanceof TypeError ? '連不上課堂。請檢查網路，再試一次。' : error.message;
+            }
+            button.disabled = false;
+        }
+
+        function leaveClass() {
+            clearTimeout(reportTimer);
+            klass = null;
+            classState = 'off';
+            saveClass();
+            document.getElementById('join-dialog').close();
+            showClassStatus();
+            if (mode !== 'free') newQuestion();
+        }
+
+        // --- 老師看板 ---
+        const board = {
+            link: null, user: null, session: null, students: [], demo: false, stop: null, live: true, seenAt: 0,
+            tab: 'questions', draft: null, extras: 12, timer: 0
+        };
+        const boardEl = document.getElementById('board');
+        const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+        const SURE_NAMES = ['用猜的', '不太確定', '很確定'];
+        const IDLE_MS = 5 * 60 * 1000;
+
+        function connectTeacher() {
+            board.link ||= (async () => {
+                const [App, Auth, Store] = await loadFirebase(['app', 'auth', 'firestore']);
+                const app = App.getApps().find(a => a.name === 'three-view-teacher') || App.initializeApp(FIREBASE.config, 'three-view-teacher');
+                const auth = Auth.getAuth(app);
+                await auth.authStateReady();
+                return { Auth, Store, auth, db: Store.initializeFirestore(app, { experimentalAutoDetectLongPolling: true }) };
+            })().catch(error => { board.link = null; throw error; });
+            return board.link;
+        }
+
+        const teacherError = error => error.code === 'permission-denied' ? '資料庫拒絕存取。請確認 Firebase 已發布含「③ 單元入口進度監看」的規則。'
+            : error.code === 'auth/popup-closed-by-user' ? '登入視窗已關閉，尚未登入。'
+            : error.code === 'auth/popup-blocked' ? '瀏覽器擋住了登入視窗。請允許彈出視窗，再試一次。'
+            : '連不上線上資料庫。請檢查網路，再試一次。';
+
+        // 立體圖，角度和練習畫面的「立體」相同：左邊是前面，右邊是右面
+        function solidSVG(map) {
+            const X = 15.6, Y = 9, H = 18;
+            const at = (x, y, z) => `${(60 + (x - z) * X).toFixed(1)},${(66 + (x + z) * Y - y * H).toFixed(1)}`;
+            const face = (points, fill, stroke = '#1f2937') => `<polygon points="${points.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="1" stroke-linejoin="round"/>`;
+            let shapes = '';
+            for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) shapes += face([at(x, 0, z), at(x + 1, 0, z), at(x + 1, 0, z + 1), at(x, 0, z + 1)], '#f3f4f6', '#9ca3af');
+            for (let z = 0; z < 3; z++) for (let x = 0; x < 3; x++) for (let y = 0; y < map[x][z]; y++) {
+                shapes += face([at(x, y, z + 1), at(x + 1, y, z + 1), at(x + 1, y + 1, z + 1), at(x, y + 1, z + 1)], '#eab308')
+                    + face([at(x + 1, y, z), at(x + 1, y, z + 1), at(x + 1, y + 1, z + 1), at(x + 1, y + 1, z)], '#ca8a04')
+                    + face([at(x, y + 1, z), at(x + 1, y + 1, z), at(x + 1, y + 1, z + 1), at(x, y + 1, z + 1)], '#fde047');
+            }
+            return `<svg class="solid" viewBox="6 6 108 134" role="img" aria-label="立體圖">${shapes}<text x="26" y="122">前</text><text x="94" y="122">右</text></svg>`;
+        }
+
+        // 三視圖；給 answer 時，在不同的格子標 ✕
+        function viewsSVG(views, answer) {
+            const S = 14;
+            return `<svg class="views" viewBox="0 0 150 62" role="img" aria-label="前視圖、上視圖、右視圖">${VIEWS.map((name, n) => {
+                const left = 1 + n * 53;
+                const cells = views[name].map((row, r) => row.map((on, c) => {
+                    const wrong = answer && on !== answer[name][r][c], x = left + c * S, y = 17 + r * S;
+                    return `<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="${on ? '#facc15' : '#fff'}" stroke="#6b7280"/>`
+                        + (wrong ? `<path d="M${x + 3.5} ${y + 3.5}l7 7m0-7l-7 7" stroke="#b91c1c" stroke-width="2.4"/>` : '');
+                }).join('')).join('');
+                return `<text x="${left + 21}" y="12">${VIEW_NAMES[name]}</text>${cells}`;
+            }).join('')}</svg>`;
+        }
+
+        // 每一格的層數，排列和建造格相同（上面是後排）
+        const heightsHTML = map => `<span class="heights" role="img" aria-label="每格層數">${[0, 1, 2].map(z => [0, 1, 2].map(x => `<b class="${map[x][z] ? 'on' : ''}">${map[x][z] || ''}</b>`).join('')).join('')}</span>`;
+
+        // 學生傳來的資料都重新檢查，對錯也由看板重算
+        function readWork(question, code) {
+            if (question.type === 'draw') {
+                if (!/^[01]{9}(-[01]{9}){2}$/.test(code)) return null;
+                const views = Object.fromEntries(code.split('-').map((bits, i) => [VIEWS[i], [0, 3, 6].map(from => [...bits.slice(from, from + 3)].map(bit => bit === '1'))]));
+                return { views, map: null };
+            }
+            const built = decodeQuestion(`#build-${code}`);
+            return built && { views: viewsOf(built.map), map: built.map };
+        }
+
+        function isCorrect(question, answer, work) {
+            if (!VIEWS.every(name => sameGrid(work.views[name], answer[name]))) return false;
+            return question.type !== 'adjust' || question.solutions.some(found => encodeMap(found) === encodeMap(work.map));
+        }
+
+        function readStudents(docs, set) {
+            return docs.map(doc => {
+                const items = Object.entries(isObject(doc.done) ? doc.done : {}).map(([key, x]) => {
+                    if (!isObject(x) || !Array.isArray(x.w)) return null;
+                    const assigned = /^a\d+$/.test(key) ? Number(key.slice(1)) : 0;
+                    const code = assigned ? set[assigned - 1] : x.q;
+                    const question = typeof code === 'string' ? decodeQuestion(`#${code}`) : null;
+                    if (!question) return null;
+                    const answer = viewsOf(question.map);
+                    const works = x.w.filter(isObject).map(w => {
+                        const work = readWork(question, String(w.d));
+                        if (!work) return null;
+                        const isRight = isCorrect(question, answer, work);
+                        const ideas = (Array.isArray(w.i) ? w.i : []).filter(idea => Object.hasOwn(IDEAS, idea));
+                        return { ...work, code: String(w.d), isRight, ideas: isRight ? [] : ideas, at: Number(w.t) || 0 };
+                    }).filter(Boolean);
+                    if (!works.length) return null;
+                    return {
+                        key, assigned, code, question, answer, works, at: Number(x.at) || 0, sure: [0, 1, 2].includes(x.s) ? x.s : 1,
+                        first: works[0].isRight, right: works.some(w => w.isRight), tries: Math.max(works.length, Math.min(999, Math.floor(Number(x.n)) || 0))
+                    };
+                }).filter(Boolean).sort((a, b) => a.at - b.at);
+                const firstRight = items.filter(x => x.first).length, right = items.filter(x => x.right).length;
+                const wrong = items.reduce((sum, x) => sum + x.tries - (x.right ? 1 : 0), 0);
+                const rate = items.length ? firstRight / items.length : null;
+                const done = items.filter(x => x.assigned && x.right).length;
+                return { seat: Number(doc.seat), items, firstRight, right, wrong, rate, done, where: isObject(doc.where) ? doc.where : {}, last: doc.last || 0, idea: commonIdeas(items)[0] || null, needsHelp: wrong >= 3 && rate < 0.6 };
+            }).filter(s => s.seat >= 1 && s.seat <= 99).sort((a, b) => a.seat - b.seat);
+        }
+
+        // 想法出現的題數，多的在前
+        function commonIdeas(items) {
+            const counts = {};
+            items.forEach(x => new Set(x.works.flatMap(w => w.ideas)).forEach(idea => { counts[idea] = (counts[idea] || 0) + 1; }));
+            return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        }
+
+        const percent = value => value == null ? '尚無' : `${Math.round(value * 100)}%`;
+        const isIdle = s => board.now() - s.last > IDLE_MS;
+        board.now = () => Date.now();
+
+        function agoText(time) {
+            const minutes = Math.floor((board.now() - time) / 60000);
+            return !time ? '尚無活動' : minutes < 1 ? '剛剛' : minutes < 60 ? `${minutes} 分鐘前` : minutes < 1440 ? `${Math.floor(minutes / 60)} 小時前` : `${Math.floor(minutes / 1440)} 天前`;
+        }
+
+        function boardFigures(students, set) {
+            const items = students.flatMap(s => s.items);
+            const idea = commonIdeas(items)[0];
+            return [
+                ['作答中／已加入', `${students.filter(s => !isIdle(s)).length}／${students.length} 人`, '5 分鐘內有動作算作答中'],
+                ['第一次就答對', percent(items.length ? items.filter(x => x.first).length / items.length : null), `全班做過 ${items.length} 題次`],
+                set.length ? ['平均進度', percent(students.length ? students.reduce((sum, s) => sum + s.done, 0) / students.length / set.length : null), `指定題共 ${set.length} 題`]
+                    : ['平均答對', students.length ? `${(students.reduce((sum, s) => sum + s.right, 0) / students.length).toFixed(1)} 題` : '尚無', '含訂正後答對'],
+                ['最常見的想法', idea ? IDEAS[idea[0]].name : '尚無', idea ? `出現在 ${idea[1]} 題次` : '']
+            ];
+        }
+
+        const seatList = seats => seats.map(({ seat, note }) => `<li>${seat} 號${note ? `<small>${note}</small>` : ''}</li>`).join('');
+
+        const goalText = question => question.type === 'adjust' ? `視圖不變，最多可以${GOAL_NAMES[question.goal]}幾塊？` : '';
+        const questionHTML = question => `<div class="figure">${question.type === 'build' ? '' : solidSVG(question.map)}${question.type === 'draw' ? '' : viewsSVG(viewsOf(question.map))}</div>${goalText(question) ? `<p class="goal">${goalText(question)}</p>` : ''}`;
+        const answerHTML = question => question.type === 'draw' ? viewsSVG(viewsOf(question.map)) : '';
+        const workHTML = (question, work) => question.type === 'draw' ? viewsSVG(work.views, viewsOf(question.map))
+            : `<div class="built">${solidSVG(work.map)}${heightsHTML(work.map)}</div>${work.isRight ? '' : viewsSVG(work.views, viewsOf(question.map))}`;
+
+        function workNote(question, work) {
+            const changed = question.type === 'adjust' ? Math.abs(blocksIn(work.map) - blocksIn(question.map)) : 0;
+            if (question.type === 'adjust') return `${GOAL_NAMES[question.goal]} ${changed} 塊，${work.isRight ? '正確' : work.ideas.length ? IDEAS[work.ideas[0]].name : '和題目不符'}`;
+            if (work.isRight) return question.type === 'build' ? `正確，用 ${blocksIn(work.map)} 塊` : '正確';
+            return work.ideas.length ? work.ideas.map(idea => IDEAS[idea].name).join('、') : '和題目不符';
+        }
+
+        // 一題的彙整：題目、各種結果的座號、把相同的作法放在一起
+        function questionCard(title, question, entries, waiting) {
+            const groups = new Map();
+            entries.forEach(({ seat, item }) => {
+                new Map(item.works.map(w => [w.code, w])).forEach(work => {
+                    if (!groups.has(work.code)) groups.set(work.code, { work, seats: [] });
+                    groups.get(work.code).seats.push({ seat, note: !work.isRight && item.right ? '已訂正' : '' });
+                });
+            });
+            const sorted = [...groups.values()].sort((a, b) => a.work.isRight - b.work.isRight || b.seats.length - a.seats.length);
+            const first = entries.filter(e => e.item.first), fixed = entries.filter(e => !e.item.first && e.item.right), wrong = entries.filter(e => !e.item.right);
+            const rows = [['第一次就答對', first, 'right'], ['訂正後答對', fixed, 'fixed'], ['還沒答對', wrong, 'wrong'], ...(waiting ? [['還沒作答', waiting, 'none']] : [])];
+            const total = rows.reduce((sum, row) => sum + row[1].length, 0) || 1;
+            return `<article class="question-card"><div class="question-side"><h3>${title}</h3><p class="type">${TYPE_NAMES[question.type]}</p>
+                <h4>題目</h4>${questionHTML(question)}${answerHTML(question) ? `<h4>正確的三視圖</h4>${answerHTML(question)}` : question.type === 'adjust' ? `<h4>答案：最多${GOAL_NAMES[question.goal]} ${question.best} 塊</h4>` : ''}</div>
+                <div class="question-main"><div class="split" aria-hidden="true">${rows.map(([, list, kind]) => list.length ? `<i class="${kind}" style="flex:${list.length / total}"></i>` : '').join('')}</div>
+                <dl class="outcome">${rows.map(([name, list, kind]) => `<div class="${kind}"><dt>${name} <b>${list.length}</b> 人</dt><dd>${list.map(e => e.seat).join('、') || '－'}</dd></div>`).join('')}</dl>
+                <h4>學生的作法</h4><div class="works">${sorted.map(({ work, seats }) => `<section class="work ${work.isRight ? 'right' : 'wrong'}">
+                    <h5>${work.isRight ? '✓' : '✕'} ${workNote(question, work)}</h5>${workHTML(question, work)}<ul>${seatList(seats)}</ul></section>`).join('') || '<p class="empty">還沒有人作答。</p>'}</div></div></article>`;
+        }
+
+        function questionsHTML(students, set) {
+            const cards = set.map((code, i) => {
+                const entries = students.flatMap(s => s.items.filter(x => x.assigned === i + 1).map(item => ({ seat: s.seat, item })));
+                const waiting = students.filter(s => !entries.some(e => e.seat === s.seat)).map(s => ({ seat: s.seat }));
+                return questionCard(`第 ${i + 1} 題`, decodeQuestion(`#${code}`), entries, waiting);
+            });
+            const extra = new Map();
+            students.forEach(s => s.items.filter(x => !x.assigned).forEach(item => {
+                if (!extra.has(item.code)) extra.set(item.code, []);
+                extra.get(item.code).push({ seat: s.seat, item });
+            }));
+            // 隨機題各人不同，還沒答對的排在前面
+            const sorted = [...extra.values()].sort((a, b) => b.filter(e => !e.item.right).length - a.filter(e => !e.item.right).length || b.filter(e => !e.item.first).length - a.filter(e => !e.item.first).length);
+            const extras = sorted.slice(0, board.extras).map(entries => questionCard(`隨機題・${[...new Set(entries.map(e => e.seat))].join('、')} 號`, entries[0].item.question, entries, null));
+            const more = sorted.length > board.extras ? `<button type="button" class="btn-challenge" data-act="more">再看 ${Math.min(12, sorted.length - board.extras)} 題（還有 ${sorted.length - board.extras} 題）</button>` : '';
+            return cards.join('') + (extras.length ? `<h2 class="extra-title">隨機練習題（${sorted.length} 題）</h2>${extras.join('')}${more}` : '')
+                || '<p class="empty">學生開始作答後，每一題的題目和作法會出現在這裡。</p>';
+        }
+
+        function whereText(s) {
+            const key = String(s.where.key || '');
+            if (/^a\d{1,2}$/.test(key)) return `在第 ${key.slice(1)} 題`;
+            return s.where.mode === 'free' ? '在自由堆疊' : '在隨機練習題';
+        }
+
+        function studentsHTML(students, set) {
+            return `<div class="student-cards">${students.map(s => {
+                const progress = set.length ? s.done / set.length : s.items.length ? s.right / s.items.length : 0;
+                return `<button type="button" class="student-card${s.needsHelp ? ' help' : ''}${isIdle(s) ? ' idle' : ''}" data-act="student" data-seat="${s.seat}">
+                    <span class="seat">${s.seat} 號</span><span class="rate">第一次就答對 ${percent(s.rate)}</span>
+                    <span class="flags">${s.needsHelp ? '<b>需關注</b>' : ''}${isIdle(s) ? '<b>久未作答</b>' : ''}</span>
+                    <span class="bar"><i style="width:${Math.round(progress * 100)}%"></i></span>
+                    <span>${set.length ? `指定題完成 ${s.done}／${set.length}` : `答對 ${s.right}／${s.items.length} 題`}，${whereText(s)}</span>
+                    <span>答對 ${s.right} 題，答錯 ${s.wrong} 次</span><span>${s.idea ? `常見想法：${IDEAS[s.idea[0]].name}` : '沒有出現特定想法'}</span><span>${agoText(s.last)}</span></button>`;
+            }).join('')}</div>` + (students.length ? '' : '<p class="empty">還沒有學生加入。按「顯示 QR code」讓學生掃描。</p>');
+        }
+
+        function studentDetailHTML(s) {
+            return `<h2 id="detail-heading">${s.seat} 號的作答</h2><p>做過 ${s.items.length} 題，第一次就答對 ${s.firstRight} 題，答錯 ${s.wrong} 次。</p>${s.items.map(item => `
+                <article class="detail-item"><h3>${item.assigned ? `第 ${item.assigned} 題` : '隨機題'}・${TYPE_NAMES[item.question.type]}・${item.first ? '第一次就答對' : item.right ? '訂正後答對' : '還沒答對'}・${SURE_NAMES[item.sure]}</h3>
+                <div class="works"><section class="work"><h5>題目</h5>${questionHTML(item.question)}</section>${item.works.map((work, i) => `<section class="work ${work.isRight ? 'right' : 'wrong'}">
+                <h5>${item.tries > item.works.length && i ? `第 ${item.tries - item.works.length + i + 1} 次` : `第 ${i + 1} 次`} ${work.isRight ? '✓' : '✕'} ${workNote(item.question, work)}</h5>${workHTML(item.question, work)}</section>`).join('')}</div></article>`).join('') || '<p class="empty">還沒有作答。</p>'}
+                <div class="dialog-actions">${board.demo ? '' : `<button type="button" class="btn-challenge" data-act="reset-seat" data-seat="${s.seat}">重設座號（刪除這位的作答）</button>`}<button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div>`;
+        }
+
+        function renderBoard() {
+            const { session } = board;
+            if (!session) return;
+            const students = readStudents(board.students, session.set);
+            document.getElementById('board-figures').innerHTML = boardFigures(students, session.set).map(([name, value, note]) => `<div><span>${name}</span><strong>${value}</strong><small>${note}</small></div>`).join('');
+            boardEl.querySelectorAll('[data-tab]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.tab === board.tab)));
+            const list = document.getElementById('board-list');
+            const html = board.tab === 'questions' ? questionsHTML(students, session.set) : studentsHTML(students, session.set);
+            if (board.html !== html) { // 內容有變才重畫，捲動位置和焦點不會跳掉
+                const top = list.scrollTop, focused = list.contains(document.activeElement) ? document.activeElement.dataset.seat : '';
+                board.html = html;
+                list.innerHTML = html;
+                list.scrollTop = top;
+                if (focused) list.querySelector(`[data-seat="${focused}"]`)?.focus();
+            }
+            const state = document.getElementById('board-state');
+            state.dataset.live = String(board.demo || board.live);
+            state.textContent = board.demo ? '示範資料，不是真的學生' : !board.live ? `連線中斷，畫面停在 ${new Date(board.seenAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}` : session.active === false ? '已結束，學生不能再作答' : '即時更新中';
+        }
+
+        function showBoardPage(html) {
+            document.getElementById('board-page').innerHTML = html;
+            board.html = null;
+        }
+        const boardMessage = text => { const el = document.getElementById('board-message'); if (el) el.textContent = text; };
+
+        function openBoard() {
+            hideTick();
+            finishHandAnimation();
+            document.body.classList.add('board-on');
+            showBoardHome();
+        }
+
+        function closeBoard() {
+            stopWatching();
+            document.body.classList.remove('board-on');
+            if (new URLSearchParams(location.search).has('teacher')) history.replaceState(null, '', location.pathname);
+            onViewerResize();
+        }
+
+        function stopWatching() {
+            board.stop?.();
+            clearInterval(board.timer);
+            Object.assign(board, { stop: null, session: null, students: [], demo: false, live: true, extras: 12 });
+        }
+
+        async function showBoardHome() {
+            stopWatching();
+            const intro = '<h1>老師看板</h1><p>學生用課堂代碼和座號加入。看板會即時整理每一題誰對誰錯，以及他們畫了什麼、怎麼堆。只記座號，不記姓名。</p>';
+            const demo = '<button type="button" class="btn-challenge" data-act="demo">先看示範資料</button>';
+            showBoardPage(`<div class="board-home">${intro}<p id="board-message" role="status">連線中…</p><div class="dialog-actions">${demo}</div></div>`);
+            const page = document.querySelector('.board-home');
+            try {
+                const { auth } = await connectTeacher();
+                if (!page.isConnected) return;
+                board.user = auth.currentUser;
+                if (!board.user) {
+                    page.innerHTML = `${intro}<p id="board-message" role="status"></p><div class="dialog-actions"><button type="button" class="btn-challenge primary" data-act="sign-in">用 Google 帳號登入</button>${demo}</div>`;
+                    return;
+                }
+                const sessions = await listSessions();
+                if (!page.isConnected) return;
+                board.draft = null;
+                page.innerHTML = `${intro}<p id="board-message" role="status"></p>
+                    <form id="session-form"><h2>開一堂課</h2><label>課堂名稱<input id="session-name" maxlength="30" placeholder="例如 七年 3 班 三視圖"></label>
+                    <fieldset><legend>學生要做哪些題目</legend>
+                    <label class="choice"><input type="radio" name="kind" value="same" checked>全班做同一組題目（可以比較同一題的不同作法）</label>
+                    <label class="choice"><input type="radio" name="kind" value="random">每個人做不同的隨機題</label></fieldset>
+                    <div id="set-options"><div class="set-fields"><label>畫三視圖<select id="set-draw">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n} 題</option>`).join('')}</select></label>
+                    <label>堆積木<select id="set-build">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n} 題</option>`).join('')}</select></label>
+                    <label>加減積木<select id="set-adjust">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 2 ? ' selected' : ''}>${n} 題</option>`).join('')}</select></label>
+                    <label>難度<select id="set-level"><option value="0">由易到難</option>${[1, 2, 3, 4].map(n => `<option value="${n}">${'●'.repeat(n)}${'○'.repeat(4 - n)}</option>`).join('')}</select></label>
+                    <button type="button" class="btn-challenge" data-act="redraw-set">換一組題目</button></div><div id="set-preview"></div></div>
+                    <div class="dialog-actions"><button type="submit" class="btn-challenge primary">開始上課</button>${demo}</div></form>
+                    <h2>開過的課</h2><ul class="session-list">${sessions.map(s => `<li><button type="button" class="btn-challenge" data-act="open-session" data-code="${escapeHTML(s.code)}"><b>${escapeHTML(s.name || '（未命名）')}</b> ${escapeHTML(s.code)}${s.active === false ? '（已結束）' : ''}</button></li>`).join('') || '<li>還沒有。</li>'}</ul>
+                    <p class="account">已用 Google 帳號登入。<button type="button" class="btn-small" data-act="sign-out">登出</button></p>`;
+                drawDraft();
+            } catch (error) { if (page.isConnected) boardMessage(teacherError(error)); }
+        }
+
+        async function listSessions() {
+            const { Store, db, auth } = await connectTeacher();
+            const found = await Store.getDocs(Store.query(Store.collection(db, FIREBASE.collection), Store.where('ownerUid', '==', auth.currentUser.uid)));
+            return found.docs.map(d => ({ ...d.data(), code: d.id })).filter(s => s.app === FIREBASE.app)
+                .sort((a, b) => (b.created?.toMillis?.() || 0) - (a.created?.toMillis?.() || 0));
+        }
+
+        function makeSet(counts, level) {
+            const set = [];
+            const add = (type, count) => {
+                for (let i = 0; i < count; i++) {
+                    const step = level || 1 + Math.round(i * 3 / Math.max(1, count - 1));
+                    let code;
+                    do {
+                        const question = type === 'adjust' ? makeAdjustQuestion(step) : { map: makeQuestion(type, step) };
+                        code = questionCode(type, question.map, question.goal);
+                    } while (set.includes(code));
+                    set.push(code);
+                }
+            };
+            CHALLENGE_MODES.forEach(type => add(type, counts[type]));
+            return set;
+        }
+
+        function drawDraft() {
+            const value = id => Number(document.getElementById(id).value);
+            board.draft = makeSet({ draw: value('set-draw'), build: value('set-build'), adjust: value('set-adjust') }, value('set-level'));
+            document.getElementById('set-preview').innerHTML = board.draft.map((code, i) => {
+                const question = decodeQuestion(`#${code}`);
+                return `<figure><figcaption>第 ${i + 1} 題・${{ draw: '畫三視圖', build: '堆積木', adjust: '加減積木' }[question.type]}</figcaption>${questionHTML(question)}</figure>`;
+            }).join('');
+        }
+
+        async function createSession(event) {
+            event.preventDefault();
+            const isSame = document.querySelector('[name="kind"]:checked').value === 'same';
+            if (isSame && !board.draft.length) { boardMessage('請至少選 1 題。'); return; }
+            const name = document.getElementById('session-name').value.trim() || `三視圖 ${new Date().toLocaleDateString('zh-TW')}`;
+            const button = event.target.querySelector('[type="submit"]');
+            button.disabled = true;
+            try {
+                const { Store, db, auth } = await connectTeacher();
+                const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 不用容易看錯的 0、O、1、I、L
+                for (let tries = 0; tries < 8; tries++) {
+                    const code = [...crypto.getRandomValues(new Uint8Array(6))].map(n => letters[n % letters.length]).join('');
+                    const ref = Store.doc(db, FIREBASE.collection, code);
+                    if ((await Store.getDoc(ref)).exists()) continue;
+                    const session = { ownerUid: auth.currentUser.uid, app: FIREBASE.app, name, set: isSame ? board.draft : [], active: true };
+                    await Store.setDoc(ref, { ...session, created: Store.serverTimestamp() });
+                    watchSession({ ...session, code });
+                    showInvite();
+                    return;
+                }
+            } catch (error) { boardMessage(teacherError(error)); }
+            button.disabled = false;
+        }
+
+        function showSessionPage(session) {
+            stopWatching();
+            board.session = { ...session, set: cleanSet(session.set) };
+            showBoardPage(`<div class="board-live"><header><div><h1>${escapeHTML(session.name || '（未命名）')}</h1><p>代碼 <b class="code">${escapeHTML(session.code)}</b><span id="board-state" role="status"></span></p></div>
+                <div class="board-buttons"><button type="button" class="btn-challenge" data-act="invite">顯示 QR code</button><button type="button" class="btn-challenge" data-act="csv">匯出 CSV</button>
+                <button type="button" class="btn-challenge" data-act="manage">結束或刪除</button><button type="button" class="btn-challenge" data-act="home">回課堂清單</button></div></header>
+                <p id="board-message" role="alert"></p><div id="board-figures"></div>
+                <div class="board-tabs" role="group" aria-label="看板內容"><button type="button" class="mode-tab" data-tab="questions">每一題</button><button type="button" class="mode-tab" data-tab="students">每位學生</button></div>
+                <div id="board-list" tabindex="0" aria-label="作答彙整"></div></div>`);
+            board.timer = setInterval(renderBoard, 15000); // 更新「幾分鐘前」
+        }
+
+        async function watchSession(session) {
+            showSessionPage(session);
+            const current = board.session;
+            const { Store, db } = await connectTeacher();
+            if (board.session !== current) return;
+            board.stop = Store.onSnapshot(Store.collection(db, FIREBASE.collection, session.code, 'students'), { includeMetadataChanges: true }, snapshot => {
+                board.live = !snapshot.metadata.fromCache;
+                if (board.live) board.seenAt = Date.now();
+                board.students = snapshot.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { ...x, seat: Number(d.id), last: x.last?.toMillis?.() || 0 }; });
+                renderBoard();
+            }, error => { board.live = false; boardMessage(teacherError(error)); renderBoard(); });
+            board.seenAt = Date.now();
+            renderBoard();
+        }
+
+        function showDetail(html, isCover = false) {
+            const dialog = document.getElementById('detail-dialog');
+            dialog.classList.toggle('cover', isCover);
+            dialog.innerHTML = html;
+            if (!dialog.open) dialog.showModal();
+            dialog.scrollTop = 0;
+        }
+
+        function showInvite() {
+            const link = `${PAGE_URL}?c=${board.session.code}`;
+            const qr = qrcode(0, 'M');
+            qr.addData(link);
+            qr.make();
+            showDetail(`<h2 id="detail-heading">加入課堂</h2><p>掃描 QR code，再輸入座號。也可以打開練習網頁，按「加入課堂」輸入代碼。</p><p class="big-code">${escapeHTML(board.session.code)}</p>
+                <div class="invite-qr">${qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true })}</div><input readonly aria-label="加入連結" value="${escapeHTML(link)}">
+                <div class="dialog-actions"><button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div>`, true);
+        }
+
+        function showManage() {
+            if (board.demo) { showDetail('<h2 id="detail-heading">示範資料</h2><p>這是示範，沒有東西需要結束或刪除。</p><div class="dialog-actions"><button type="button" class="btn-challenge primary" data-act="close-detail">關閉</button></div>'); return; }
+            const isOpen = board.session.active !== false;
+            showDetail(`<h2 id="detail-heading">結束或刪除</h2><p>結束後學生不能再作答，資料仍會保留，之後可以重新開放。</p><p>刪除會清掉這堂課所有座號的作答，無法復原。需要保留時，請先匯出 CSV。</p>
+                <div class="dialog-actions"><button type="button" class="btn-challenge primary" data-act="toggle">${isOpen ? '結束這堂課' : '重新開放'}</button><button type="button" class="btn-challenge danger" data-act="delete">刪除這堂課的資料</button><button type="button" class="btn-challenge" data-act="close-detail">取消</button></div><p id="manage-message" role="alert"></p>`);
+        }
+
+        async function deleteSession() {
+            const { Store, db } = await connectTeacher();
+            const code = board.session.code, ref = Store.doc(db, FIREBASE.collection, code);
+            await Store.updateDoc(ref, { active: false }); // 先停止收件，刪除時才不會又寫進來
+            const found = await Store.getDocs(Store.collection(db, FIREBASE.collection, code, 'students'));
+            const batch = Store.writeBatch(db);
+            found.docs.forEach(d => batch.delete(d.ref));
+            await batch.commit();
+            await Store.deleteDoc(ref);
+        }
+
+        // 每次作答一列；格子和層數寫成文字，方便用試算表篩選
+        function boardCSV() {
+            const viewText = views => VIEWS.map(name => `${VIEW_NAMES[name]} ${views[name].map(row => row.map(v => v ? '■' : '□').join('')).join('/')}`).join('；');
+            const mapText = map => `每格層數 ${[0, 1, 2].map(z => [0, 1, 2].map(x => map[x][z]).join('')).join('/')}（由後排到前排）`;
+            const rows = [['座號', '題號', '題型', '題目', '第幾次作答', '結果', '想法', '第一次的信心', '學生的作法', '作答時間']];
+            readStudents(board.students, board.session.set).forEach(s => s.items.forEach(item => item.works.forEach((work, i) => {
+                rows.push([s.seat, item.assigned ? `第 ${item.assigned} 題` : '隨機題', TYPE_NAMES[item.question.type], item.question.type === 'draw' ? mapText(item.question.map) : item.question.type === 'adjust' ? `${mapText(item.question.map)}，${goalText(item.question)}（答案 ${item.question.best} 塊）` : viewText(item.answer),
+                    i ? item.tries - item.works.length + i + 1 : 1, work.isRight ? '對' : '錯', work.ideas.map(idea => IDEAS[idea].name).join('、'), SURE_NAMES[item.sure],
+                    work.map ? mapText(work.map) : viewText(work.views), work.at ? new Date(work.at).toLocaleString('zh-TW', { hour12: false }) : '']);
+            })));
+            return '\ufeff' + rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        }
+
+        function downloadCSV() {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([boardCSV()], { type: 'text/csv' }));
+            link.download = `三視圖_${board.session.code}.csv`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        }
+
+        // 示範資料：28 位模擬學生，錯法依常見想法產生
+        function demoStudents(set) {
+            const pick = list => list[Math.floor(Math.random() * list.length)];
+            const copy = views => Object.fromEntries(VIEWS.map(name => [name, views[name].map(row => [...row])]));
+            const wrongDrawing = question => {
+                const answer = viewsOf(question.map), views = copy(answer), idea = pick(['rightFlip', 'rightFlip', 'rightFlip', 'nearest', 'topFlip', 'heights']);
+                if (idea === 'rightFlip') views.right = flipSides(answer.right);
+                if (idea === 'topFlip') views.top = [...answer.top].reverse();
+                if (idea === 'nearest') { views.front = nearestRow('front', question.map); views.right = nearestRow('right', question.map); }
+                if (VIEWS.every(name => sameGrid(views[name], answer[name]))) views.front[0][1] = !views.front[0][1];
+                return { d: encodePaint(views), i: [...new Set(VIEWS.filter(name => !sameGrid(views[name], answer[name])).map(name => ideaBehind(name, views[name], answer, question.map)))] };
+            };
+            const wrongBuilding = question => {
+                const answer = viewsOf(question.map), map = question.map.map(column => [...column]);
+                if (Math.random() < 0.6) map.forEach(column => column.reverse()); // 前後顛倒
+                if (VIEWS.every(name => sameGrid(viewsOf(map)[name], answer[name]))) { const x = pick([0, 1, 2]), z = pick([0, 1, 2]); map[x][z] = map[x][z] ? 0 : 1; }
+                if (!map.flat().some(Boolean)) map[0][0] = 3;
+                const now = viewsOf(map);
+                return { d: encodeMap(map), i: [...new Set(VIEWS.filter(name => !sameGrid(now[name], answer[name])).map(name => ideaBehind(name, now[name], answer, null)))].filter(idea => idea !== 'otherSide') };
+            };
+            const wrongAdjusting = question => {
+                const map = copyMap(pick(question.solutions)), step = question.goal === 'add' ? 1 : -1;
+                const spots = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [i % 3, Math.floor(i / 3)]);
+                const undo = spots.filter(([x, z]) => map[x][z] !== question.map[x][z]);
+                const isShort = question.best > 1 && Math.random() < 0.6;
+                const [x, z] = pick(isShort ? undo : spots.filter(([a, b]) => map[a][b] + step >= 0 && map[a][b] + step <= 3));
+                map[x][z] += isShort ? -step : step;
+                return { d: encodeMap(map), i: [isShort ? 'notMost' : `${question.goal}Changed`] };
+            };
+            const wrongWork = { draw: wrongDrawing, build: wrongBuilding, adjust: wrongAdjusting };
+            const rightWork = {
+                draw: question => encodePaint(viewsOf(question.map)), build: question => encodeMap(pick(solutionsOf(viewsOf(question.map)))),
+                adjust: question => encodeMap(pick(question.solutions))
+            };
+            return Array.from({ length: 28 }, (_, i) => {
+                const skill = 0.25 + Math.random() * 0.7, reached = 3 + Math.floor(Math.random() * (set.length - 2)), done = {};
+                const last = Date.now() - (Math.random() < 0.12 ? 9 : Math.random() * 3) * 60000;
+                for (let n = 1; n <= reached; n++) {
+                    const question = decodeQuestion(`#${set[n - 1]}`), works = [];
+                    const at = last - (reached - n + 1) * 80000;
+                    while (Math.random() > skill && works.length < 3) works.push({ ...wrongWork[question.type](question), r: 0 });
+                    if (n < reached || works.length < 2) works.push({ d: rightWork[question.type](question), i: [], r: 1 });
+                    works.forEach((w, k) => { w.t = at + k * 25000; });
+                    done[`a${n}`] = { q: set[n - 1], at, s: pick([0, 1, 1, 2, 2]), n: works.length, r: works[works.length - 1].r, f: works[0].r, w: works };
+                }
+                return { seat: i + 1, done, where: { mode: 'draw', key: `a${Math.min(set.length, reached + 1)}` }, last };
+            });
+        }
+
+        function showDemo() {
+            const set = makeSet({ draw: 3, build: 3, adjust: 2 }, 0);
+            showSessionPage({ code: 'DEMO', name: '示範：一個 28 人的班', set, active: true });
+            board.demo = true;
+            board.students = demoStudents(set);
+            renderBoard();
+        }
+
+        const boardActions = {
+            exit: closeBoard, home: showBoardHome, demo: showDemo, invite: showInvite, manage: showManage, csv: downloadCSV, 'redraw-set': drawDraft,
+            'close-detail': () => document.getElementById('detail-dialog').close(),
+            more: () => { board.extras += 12; renderBoard(); },
+            student: button => { const s = readStudents(board.students, board.session.set).find(x => x.seat === Number(button.dataset.seat)); if (s) showDetail(studentDetailHTML(s)); },
+            'sign-in': async () => { const { Auth, auth } = await connectTeacher(); await Auth.signInWithPopup(auth, new Auth.GoogleAuthProvider()); await showBoardHome(); },
+            'sign-out': async () => { const { Auth, auth } = await connectTeacher(); await Auth.signOut(auth); await showBoardHome(); },
+            'open-session': async button => { const s = (await listSessions()).find(x => x.code === button.dataset.code); if (s) await watchSession(s); },
+            toggle: async () => {
+                const { Store, db } = await connectTeacher(), { session } = board, active = session.active === false;
+                await Store.updateDoc(Store.doc(db, FIREBASE.collection, session.code), { active });
+                session.active = active;
+                document.getElementById('detail-dialog').close();
+                renderBoard();
+            },
+            delete: async button => { if (!armed(button, '確定刪除？再按一次')) return; await deleteSession(); document.getElementById('detail-dialog').close(); await showBoardHome(); },
+            'reset-seat': async button => {
+                if (!armed(button, '確定重設？再按一次')) return;
+                const { Store, db } = await connectTeacher();
+                await Store.deleteDoc(Store.doc(db, FIREBASE.collection, board.session.code, 'students', button.dataset.seat));
+                document.getElementById('detail-dialog').close();
+            }
+        };
+
+        // 按兩次才執行，避免誤觸
+        function armed(button, text) {
+            if (button.dataset.armed) return true;
+            button.dataset.armed = '1';
+            button.textContent = text;
+            return false;
+        }
+
+        async function onBoardClick(event) {
+            const tab = event.target.closest('[data-tab]');
+            if (tab) { board.tab = tab.dataset.tab; board.html = null; document.getElementById('board-list').scrollTop = 0; renderBoard(); return; }
+            const button = event.target.closest('[data-act]');
+            if (!button) return;
+            try { await boardActions[button.dataset.act](button); } catch (error) {
+                const message = document.getElementById('detail-dialog').open ? document.getElementById('manage-message') : null;
+                if (message) message.textContent = teacherError(error); else boardMessage(teacherError(error));
+            }
+        }
+
+        function startClassroom() {
+            document.getElementById('btn-join').addEventListener('click', openJoinDialog);
+            document.getElementById('btn-join-cancel').addEventListener('click', () => document.getElementById('join-dialog').close());
+            document.getElementById('btn-leave').addEventListener('click', event => { if (armed(event.currentTarget, '確定離開？再按一次')) { delete event.currentTarget.dataset.armed; event.currentTarget.textContent = '離開課堂'; leaveClass(); } });
+            document.getElementById('join-form').addEventListener('submit', onJoinSubmit);
+            document.getElementById('btn-teacher').addEventListener('click', openBoard);
+            boardEl.addEventListener('click', onBoardClick);
+            document.getElementById('detail-dialog').addEventListener('click', onBoardClick);
+            boardEl.addEventListener('submit', event => { if (event.target.id === 'session-form') createSession(event); });
+            boardEl.addEventListener('change', event => {
+                if (event.target.name === 'kind') document.getElementById('set-options').hidden = event.target.value !== 'same';
+                if (event.target.closest('.set-fields')) drawDraft();
+            });
+            window.addEventListener('online', () => reportSoon(200));
+
+            loadClass();
+            const query = new URLSearchParams(location.search);
+            if (query.has('teacher')) { openBoard(); return; }
+            const invited = (query.get('c') || '').toUpperCase();
+            if (invited && invited !== klass?.code) openJoinDialog();
+            else if (klass) {
+                klass.last--; // 重新整理後，回到剛才那一題
+                if (mode === 'free') startClassWork();
+                reportSoon(200);
+            }
+            showClassStatus();
         }
 
         // 版面大小改變時，紅勾跟著視圖移動
@@ -5238,6 +6275,7 @@ void main() {
         loadRecords();
         init();
         openSharedQuestion();
+        startClassroom();
         window.addEventListener('hashchange', openSharedQuestion);
         
         // --- Helper Styles ---
