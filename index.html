@@ -3965,9 +3965,9 @@ void main() {
         #main-container .class-row { margin: 8px 0; }
         #main-container .btn-small { min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 0; background-color: #fff; color: var(--ink); font-size: 1rem; }
 
-        #challenge-bar { margin: 0; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; box-shadow: none; }
-        #challenge-bar[data-result="right"] { background-color: #EAF7F0; }
-        #challenge-bar[data-result="wrong"] { background-color: #FDF0EE; }
+        #challenge-bar { margin: 0; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; box-shadow: none; background-color: var(--soft); } /* 三個挑戰相同：作答中淡灰，答對淡綠，答錯淡紅 */
+        #challenge-bar[data-result="right"] { background-color: #DDF3E6; }
+        #challenge-bar[data-result="wrong"] { background-color: #FCE6E3; }
         #challenge-title, #adjust-count { color: var(--ink); }
         #challenge-name { padding: 0; }
         :is(#main-container, #record-dialog, #share-dialog, #join-dialog, #gate-dialog) .btn-challenge { border: 1.5px solid var(--line); border-radius: 0; background-color: #fff; color: var(--ink); }
